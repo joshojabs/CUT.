@@ -1,33 +1,2558 @@
 'use strict';
-const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), num=(v)=>Number(v), rnd=v=>Math.round(v*10)/10, today=()=>new Date().toLocaleDateString('en-CA');
-const defaults=()=>({profile:null,plan:null,foods:[],meals:[],logs:[],weights:[],kitchen:[],shopping:[],workouts:[]});let state;try{state={...defaults(),...JSON.parse(localStorage.getItem('cut.v1')||'{}')}}catch{state=defaults()};function save(){try{localStorage.setItem('cut.v1',JSON.stringify(state))}catch{alert('Browser storage unavailable. Export a backup in Settings.')}}
-// kcal and grams of protein per 100 g, approximate generic values unless label supplied.
-const base=[['spaghetti','Spaghetti (dry)',350,12,60],['rice','Rice (dry)',350,7,60],['potato','Potatoes (raw)',77,2,250],['chicken','Chicken portions (label example)',123,null,150],['breast','Chicken breast (raw)',120,23,150],['tomato','Chopped tomatoes',25,1,100],['onion','Onion',40,1,50],['broccoli','Broccoli',34,3,100],['yogurt','Fat-free Greek yoghurt (label example)',62,null,150],['oats','Oats (dry)',378,13,40],['powder','Protein powder (label example)',380,80,30],['milk','Skimmed milk (label example)',32,null,150],['pb','Peanut butter (label example)',619,null,10],['jam','Jam (label example)',241,null,10],['cake','Rice cake (25 kcal each; assumed 7 g)',357.142857,null,7],['oil','Olive oil',884,0,5],['banana','Banana',89,1.1,100],['berries','Strawberries',32,.7,100],['tuna','Tuna in water (drained)',116,26,100],['egg','Whole egg (raw)',143,13,50],['beans','Kidney beans (cooked)',127,8.7,100],['tofu','Firm tofu',144,17,100],['cabbage','Cabbage',25,1.3,150],['gravy','Gravy granules (illustrative)',400,null,5],['coffee','Black coffee',2,0,200],['popcorn','Air-popped popcorn',387,12,20],['lentil','Lentils (cooked)',116,9,100],['apple','Apple',52,.3,150],['carrot','Carrots',41,.9,100]].map(([id,name,k,p,g])=>({id,name,k,p,g}));
-const foods=()=>[...base,...state.foods], food=id=>foods().find(f=>f.id===id);const recipes=[{name:'Chicken spaghetti',type:'Dinner',items:[['spaghetti',60],['chicken',150],['tomato',100],['onion',50]],method:'Cook spaghetti. Cook chicken thoroughly following pack instructions; simmer tomatoes and onion, then combine.'},{name:'Chicken and rice',type:'Lunch',items:[['rice',60],['chicken',150],['broccoli',100]],method:'Cook rice and chicken separately. Steam broccoli and combine.'},{name:'PB&J rice cakes',type:'Snack',items:[['cake',14],['pb',15],['jam',15]],method:'Spread peanut butter and jam over two rice cakes.'},{name:'Lighter PB&J rice cakes',type:'Snack',items:[['cake',14],['pb',5],['jam',10],['yogurt',30]],method:'Mix yoghurt with peanut butter; spread on cakes and top with jam.'},{name:'Protein yoghurt bowl',type:'Breakfast',items:[['yogurt',200],['powder',30],['berries',100]],method:'Stir together and add fruit.'},{name:'Protein oats',type:'Breakfast',items:[['oats',40],['milk',150],['powder',30]],method:'Cook oats with milk; stir in powder after cooking.'},{name:'Coffee and rice cakes',type:'Pre-workout',items:[['coffee',200],['cake',14]],method:'Enjoy coffee and rice cakes before training if tolerated.'},{name:'Protein shake',type:'Snack',items:[['milk',250],['powder',30]],method:'Shake until smooth.'},{name:'Sweet yoghurt oat bowl',type:'Breakfast',items:[['yogurt',150],['oats',30],['jam',10]],method:'Mix and chill if desired.'},{name:'Simple gravy',type:'Extras',items:[['gravy',5]],method:'Add hot water gradually according to the packet instructions.'},{name:'Tuna potato bowl',type:'Lunch',items:[['potato',250],['tuna',100],['cabbage',100]],method:'Boil potatoes, drain tuna and serve with shredded cabbage.'},{name:'Lentil and rice bowl',type:'Dinner',items:[['rice',50],['lentil',150],['tomato',100]],method:'Cook rice and simmer lentils with tomatoes and seasonings.'}];
-const guides=[['basics','Cutting basics','Consistency beats perfection.','A cut is a period of eating less energy than you expend. Build repeatable habits, eat regular balanced meals, and avoid compensating for a higher-calorie day by skipping meals.'],['training','Training','Who said you have to feel weak in the gym?','Resistance training supports muscle retention. Keep manageable loads and recovery; eat carbohydrates around training if helpful. Persistent fatigue is a signal to adjust the plan.'],['volume','High-volume foods','Bigger meals, not necessarily more calories.','Vegetables, fruit, potatoes, soups and lean proteins can make meals satisfying. Include enough fats, carbohydrates and protein as well.'],['timing','Meal timing','Build meals around your day.','Try regular meals, a planned snack and a pre-workout meal. Hunger is real; respond to persistent hunger by reviewing portions and the size of the deficit.'],['plateau','Plateaus','The scale went up. Did you gain fat?','Weight varies with water, salt, glycogen, digestion and menstrual cycles. Compare weekly averages over several weeks. Check logging consistency, movement, sleep and recovery. Re-estimate maintenance if weight changes; do not automatically slash calories.'],['flex','Flexible eating','Your favourite foods can fit.','Use portions, enjoy social meals and return to your usual routine afterwards. No cheat-day compensation is necessary.'],['shopping','Shopping','Cutting need not be expensive.','Use oats, potatoes, frozen vegetables, beans, eggs, yoghurt and affordable proteins. Plan meals around ingredients already in your kitchen.'],['recovery','Recovery and women’s health','Recovery is part of the plan.','Men and women benefit from resistance training and sufficient energy. Menstrual changes, persistent fatigue, dizziness, reduced libido or poor recovery can indicate inadequate energy intake. Stop restrictive dieting and seek appropriate support if symptoms occur.'],['maintenance','After the cut','A cut is temporary.','Return towards estimated maintenance, maintain regular meals and strength training, and allow for normal water-weight changes.'],['extras','Extras','Small changes make meals easier.','Try fruit and yoghurt, popcorn, rice cakes, oats, stock-based sauces and seasonings. A light pre-workout snack can help; caffeine is optional.']];
-const nav=[['home','Home'],['calculator','Calculator'],['builder','Meal builder'],['recipes','Recipes'],['training','Training'],['kitchen','My kitchen'],['shopping','Shopping'],['guides','Guides'],['dashboard','My Cut']];$('#nav').innerHTML=nav.map(([r,n])=>`<a href="#${r}">${n}</a>`).join('');
-function card(title,body){return `<section class="card"><h3>${title}</h3>${body}</section>`}function link(r,s){return `<a class="button" href="#${r}">${s}</a>`}function head(t,d){return `<div class="eyebrow">CUT. / toolkit</div><h1>${t}</h1><p class="muted">${d}</p>`}function sum(items){return items.reduce((a,x)=>{let f=food(x.id);if(f){a.k+=f.k*x.g/100;if(f.p==null)a.unknown=true;else a.p+=f.p*x.g/100}return a},{k:0,p:0,unknown:false})}function itemsOf(r){return r.items.map(([id,g])=>({id,g,lock:false}))}
-let tip=0,timer;function home(){return `<section class="hero"><div class="eyebrow">The practical fat loss guide</div><h1>Cut smarter.<br>Train stronger.<br>Eat better.</h1><p>Build a plan you can follow. For men and women. No account required.</p>${link('calculator','Start your cut')} ${link('guides','Explore guides')}</section><section class="card tip" style="margin-top:18px" id="tip"></section><h2>Everything you need</h2><div class="grid">${[['calculator','Know your numbers','Maintenance and cutting estimates'],['builder','Build your meals','Adjust ingredients to your budget'],['training','Train your way','Routines for all goals'],['recipes','Simple food','Breakfast, snacks and dinners'],['plateau','Understand plateaus','Look beyond the daily scale'],['extras','Extras','Practical food and training tips']].map(([r,t,d])=>card(t,`<p>${d}</p><a href="#${r}">Explore →</a>`)).join('')}</div>`}let paused=false;function showTip(){if(!$('#tip'))return;let g=guides[tip%guides.length];$('#tip').innerHTML=`<div class="eyebrow">Daily reminders / ${tip+1} of ${guides.length}</div><h2>${g[2]}</h2><div class="row"><a href="#${g[0]}">Read the guide →</a><button class="secondary" onclick="tip=(tip+1)%guides.length;showTip()">Next</button><button class="secondary" onclick="paused=!paused;showTip()">${paused?'Resume':'Pause'}</button></div>`}
-function calc(p){const b=10*p.weight+6.25*p.height-5*p.age+(p.sex==='male'?5:-161);return {b,t:b*p.activity,bmi:p.weight/(p.height/100)**2}}function plans(p){let {t,bmi}=calc(p);return [['maintenance',1],['gradual',.8],['standard',.68],['aggressive',.58]].map(([id,ratio])=>{let k=id==='maintenance'?Math.round(t):Math.round(t*ratio/50)*50;let loss=(t-k)*7/7700;let reasons=[];if(id!=='maintenance'){if(!p.eligible||bmi<25)reasons.push('Self-directed cut not offered for this profile');if(k<1500)reasons.push('Target too low for this prototype');if(loss>1||loss>p.weight*.01)reasons.push('Estimated rate exceeds conservative self-directed limit');if(id==='aggressive'||ratio<.75)reasons.push('Large deficit: educational comparison only')}return {id,k,loss,ok:!reasons.length,reasons}})}
-function calculator(){let p=state.profile||{};return head('Know your numbers.','Five inputs and one suitability check. Estimates, not prescriptions.')+`<form class="card" id="calcform"><div class="grid"><div><label for="age">Age (18+)</label><input id="age" name="age" type="number" min="18" max="100" required value="${p.age||''}"></div><div><label for="sex">Sex for BMR estimate</label><select id="sex" name="sex"><option value="male" ${p.sex==='male'?'selected':''}>Male</option><option value="female" ${p.sex==='female'?'selected':''}>Female</option></select></div><div><label for="height">Height (cm)</label><input id="height" name="height" type="number" min="100" max="250" required value="${p.height||''}"></div><div><label for="weight">Weight (kg)</label><input id="weight" name="weight" type="number" min="35" max="350" step=".1" required value="${p.weight||''}"></div><div><label for="activity">Overall activity</label><select id="activity" name="activity">${[[1.2,'Sedentary'],[1.375,'Lightly active'],[1.55,'Moderately active'],[1.725,'Very active'],[1.9,'Extremely active']].map(([v,n])=>`<option value="${v}" ${p.activity===v?'selected':''}>${n}</option>`).join('')}</select></div></div><label><input type="checkbox" name="eligible" ${p.eligible?'checked':''}> I am an adult, not pregnant or breastfeeding, and do not have an eating disorder or a condition requiring supervised nutrition.</label><button>Calculate</button></form><div id="results"></div>`}
-function showResults(){let p=state.profile;if(!p||!$('#results'))return;let {t,b,bmi}=calc(p);$('#results').innerHTML=`<div class="grid">${card('Maintenance',`<div class="metric">${Math.round(t)} kcal</div>`)}${card('BMR',`<div class="metric">${Math.round(b)} kcal</div>`)}${card('BMI (screening only)',`<div class="metric">${rnd(bmi)}</div>`)}</div><h2>Compare plans</h2><div class="grid">${plans(p).map(x=>card(x.id[0].toUpperCase()+x.id.slice(1),`<div class="metric">${x.k} kcal</div><p>Initial theoretical change: ${Math.max(0,x.loss).toFixed(2)} kg/week</p><p>${x.id==='aggressive'?'Short-term concept, maximum six weeks; not a guarantee of safety.':''}</p>${x.ok?`<button onclick="selectPlan('${x.id}')">Select plan</button>`:`<small>${esc(x.reasons.join('. '))}.</small>`}`)).join('')}</div><p class="notice">The 80%, 68% and 58% ratios are prototype comparisons, not universal prescriptions. Standard and aggressive large deficits are not enabled for self-directed use. Energy estimates are uncertain.</p><h3>Flexible protein</h3><p>For adults doing resistance training, an illustrative range using reference weight (BMI 25 maximum for this calculation) is ${Math.round(Math.min(p.weight,25*(p.height/100)**2)*1.4)}–${Math.round(Math.min(p.weight,25*(p.height/100)**2)*1.8)} g/day. Individual needs vary; do not force a target at the expense of adequate overall nutrition.</p>`}
-function selectPlan(id){let x=plans(state.profile).find(x=>x.id===id&&x.ok);if(!x)return;state.plan={id,k:x.k,start:Date.now()};save();location.hash='dashboard'}
-let meal=[],budget=500;function builder(){return head('Build your meal.','Drag ingredients in, or tap Add. Adjust amounts and lock portions.')+`<div class="split"><section class="card"><label for="search">Find an ingredient</label><input id="search" placeholder="Rice, chicken, oats…"><div id="foodlist" class="scroll"></div><details><summary>Add a custom food</summary><form id="custom"><label>Name<input name="name" required maxlength="100"></label><label>kcal per 100 g<input name="k" type="number" min="0" max="1000" step=".01" required></label><label>Protein per 100 g (optional)<input name="p" type="number" min="0" max="100" step=".1"></label><button>Add food</button></form></details></section><section class="card" id="drop"><label for="budget">Meal budget (kcal)</label><input id="budget" type="number" min="1" max="5000" value="${budget}"><div id="totals"></div><div id="ingredients"></div><div class="row"><button onclick="balance()">Suggest balance</button><button class="secondary" onclick="meal=[];drawMeal()">Clear</button><button class="secondary" onclick="saveMeal()">Save recipe</button><button class="secondary" onclick="logMeal()">Log meal</button><button class="secondary" onclick="shopMeal()">Add to shopping</button></div><p id="suggestion" aria-live="polite"></p></section></div><section class="card"><h2>Raw-to-cooked calculator</h2><form id="batch" class="grid">${[['dry','Dry batch grams',100],['cooked','Cooked batch grams',280],['k','Dry kcal per 100 g',350],['serving','Cooked serving grams',150]].map(([n,l,v])=>`<label>${l}<input name="${n}" type="number" min="0.01" step="any" value="${v}" required></label>`).join('')}<button>Calculate serving</button></form><p id="batchout"></p><small>Assumes no energy-containing additions and evenly mixed food.</small></section>`}
-function drawFoods(){let q=$('#search').value.toLowerCase();$('#foodlist').innerHTML=foods().filter(f=>f.name.toLowerCase().includes(q)).map(f=>`<div class="food" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${f.id}')"><b>${esc(f.name)}</b><br><small>${rnd(f.k)} kcal/100 g · suggested ${f.g} g</small> <button class="secondary" onclick="addFood('${f.id}')">Add</button></div>`).join('')}
-function addFood(id){let f=food(id);if(!f)return;meal.push({id,g:f.g,lock:false});drawMeal()}
-function drawTotals(){let a=sum(meal);$('#totals').innerHTML=`<div class="metric">${rnd(a.k)} / ${budget} kcal</div><p>${a.k>budget?'Over budget by':'Remaining'} ${rnd(Math.abs(budget-a.k))} kcal · Protein ${rnd(a.p)} g${a.unknown?' (partial; some values missing)':''}</p><div class="bar"><i style="width:${Math.min(100,a.k/budget*100)}%"></i></div>`}
-function drawMeal(){if(!$('#ingredients'))return;drawTotals();$('#ingredients').innerHTML=meal.map((x,i)=>{let f=food(x.id);return `<div class="ingredient"><div class="name"><b>${esc(f.name)}</b><br><small>${rnd(f.k*x.g/100)} kcal</small></div><label>Grams<input aria-label="Grams of ${esc(f.name)}" type="number" min="0" max="10000" step="1" value="${x.g}" oninput="changeAmount(${i},this.value)"></label><label><input type="checkbox" ${x.lock?'checked':''} onchange="meal[${i}].lock=this.checked;$('#suggestion').textContent=''"> Lock</label><button class="secondary" onclick="meal.splice(${i},1);drawMeal()">Remove</button></div>`}).join('')||'<p class="muted">Add ingredients to get started.</p>';$('#suggestion').textContent=''}
-function changeAmount(i,v){let n=Number(v);if(!Number.isFinite(n)||n<0||n>10000)return;meal[i].g=n;drawTotals();let el=$('#ingredients').children[i].querySelector('small');el.textContent=rnd(food(meal[i].id).k*n/100)+' kcal';$('#suggestion').textContent=''}
-function balance(){let locked=sum(meal.filter(x=>x.lock)).k,free=sum(meal.filter(x=>!x.lock)).k;if(locked>budget||!free){$('#suggestion').textContent='Unlock an ingredient or change the budget first.';return}let scale=Math.min(1,(budget-locked)/free);if(scale===1){$('#suggestion').textContent='Already within budget. Adjust portions freely.';return}let proposed=meal.map(x=>({...x,g:x.lock?x.g:Math.floor(x.g*scale)}));$('#suggestion').innerHTML=`Suggested: ${proposed.map(x=>esc(food(x.id).name)+' '+x.g+'g').join(', ')}. Total ${rnd(sum(proposed).k)} kcal. <button id="accept">Apply</button>`;$('#accept').onclick=()=>{meal=proposed;drawMeal()}}
-function saveMeal(){if(!meal.length)return;let name=prompt('Recipe name');if(!name)return;state.meals.push({name:name.slice(0,100),type:'Saved',items:meal.map(x=>[x.id,x.g]),method:'Your custom recipe.'});save();alert('Saved locally.')}function logMeal(){if(!meal.length)return;state.logs.push({date:today(),name:meal.map(x=>food(x.id).name).join(', '),...sum(meal)});save();alert('Meal logged.')}function shopMeal(){meal.forEach(x=>{let f=food(x.id),s=state.shopping.find(s=>s.id===x.id);if(s)s.g+=x.g;else state.shopping.push({id:x.id,g:x.g,done:false})});save();alert('Added to shopping list.')}
-function bindBuilder(){drawFoods();drawMeal();$('#search').oninput=drawFoods;$('#budget').oninput=e=>{let n=+e.target.value;if(n>0&&n<=5000){budget=n;drawTotals();$('#suggestion').textContent=''}};$('#drop').ondragover=e=>e.preventDefault();$('#drop').ondrop=e=>{e.preventDefault();addFood(e.dataTransfer.getData('text/plain'))};$('#custom').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);state.foods.push({id:'custom'+Date.now(),name:String(f.get('name')).trim(),k:+f.get('k'),p:f.get('p')===''?null:+f.get('p'),g:100});save();e.target.reset();drawFoods()};$('#batch').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),d=+f.get('dry'),c=+f.get('cooked'),k=+f.get('k'),s=+f.get('serving');$('#batchout').textContent=s>c?'Serving exceeds batch.':`${rnd(d*k/100*s/c)} kcal · ${rnd(d*s/c)} g dry equivalent`}}
-function allRecipes(){return [...recipes,...state.meals]}function recipePage(){return head('Simple meals.','Every recipe can be adjusted in the Meal Builder.')+`<div class="grid"><label>Meal type<select id="rtype"><option>All</option>${['Breakfast','Lunch','Dinner','Snack','Pre-workout','Extras','Saved'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Maximum calories (optional)<input id="rmax" type="number" min="1" placeholder="Any"></label><label><input id="rkitchen" type="checkbox"> Only ingredients in my kitchen</label></div><div class="grid" id="recipes"></div>`}function drawRecipes(){let type=$('#rtype').value,max=+$('#rmax').value||Infinity,only=$('#rkitchen').checked;$('#recipes').innerHTML=allRecipes().map((r,i)=>({r,i,a:sum(itemsOf(r))})).filter(({r,a})=>(type==='All'||r.type===type)&&a.k<=max&&(!only||r.items.every(([id])=>state.kitchen.includes(id)))).map(({r,i,a})=>card(esc(r.name),`<div class="eyebrow">${esc(r.type)}</div><p>${rnd(a.k)} kcal · ${rnd(a.p)} g protein${a.unknown?' (partial)':''}</p><p>${esc(r.method)}</p><button onclick="openRecipe(${i})">Edit in Meal Builder</button>`)).join('')||'<p>No matching recipes.</p>'}function openRecipe(i){meal=itemsOf(allRecipes()[i]);budget=Math.max(1,Math.ceil(sum(meal).k/50)*50);location.hash='builder'}
-function kitchen(){return head('My kitchen.','Select foods you have. Filter recipes to use what is available.')+`<div class="grid">${foods().map(f=>card(esc(f.name),`<label><input type="checkbox" ${state.kitchen.includes(f.id)?'checked':''} onchange="toggleKitchen('${f.id}',this.checked)"> In my kitchen</label>`)).join('')}</div>${link('recipes','Find recipes')}`}function toggleKitchen(id,v){state.kitchen=v?[...new Set([...state.kitchen,id])]:state.kitchen.filter(x=>x!==id);save()}
-function shopping(){return head('Shop smarter.','Build a list from recipes or add everyday staples.')+`<button onclick="addStaples()">Add basic staples</button><div class="card">${state.shopping.map((s,i)=>`<div class="row"><label><input type="checkbox" ${s.done?'checked':''} onchange="state.shopping[${i}].done=this.checked;save()"> ${esc(food(s.id)?.name||'Unknown food')} — ${rnd(s.g)} g</label><button class="secondary" onclick="state.shopping.splice(${i},1);save();render()">Remove</button></div>`).join('')||'<p>Your list is empty.</p>'}</div>`}function addStaples(){['oats','rice','potato','breast','yogurt','broccoli','berries','beans'].forEach(id=>{if(!state.shopping.some(s=>s.id===id))state.shopping.push({id,g:food(id).g,done:false})});save();render()}
-function training(){return head('Train your way.','All routines are available to men and women. Choose by goals, experience and recovery.')+`<section class="card"><label>Days per week<select id="days"><option>2</option><option>3</option><option>4</option></select></label><label>Equipment<select id="equipment"><option value="gym">Gym</option><option value="home">Home / bodyweight</option></select></label><label>Focus<select id="focus"><option>Balanced</option><option>Glutes and legs</option><option>Upper body</option></select></label><button onclick="makeWorkout()">Show routine</button><div id="routine"></div></section>`}function makeWorkout(){let d=+$('#days').value,home=$('#equipment').value==='home',focus=$('#focus').value;let upper=home?'Incline push-ups, backpack rows, overhead press with light weights':'Chest press, cable row, lat pulldown, shoulder press',lower=home?'Squats, glute bridges, split squats, calf raises':'Leg press, Romanian deadlift, hip thrust, calf raises';let a=Array.from({length:d},(_,i)=>d===4?(i%2?lower:upper):upper+', '+lower);if(focus==='Glutes and legs')a[0]+=', glute bridge';if(focus==='Upper body')a[0]+=', lateral raise';$('#routine').innerHTML=a.map((x,i)=>`<p><b>Day ${i+1}</b> — ${x}</p>`).join('')+'<p>Start with 1–2 manageable sets of 8–12 reps per exercise, rest between sessions, and adapt to your ability. Technique and recovery come first.</p>';state.workouts=a;save()}
-function dashboard(){let p=state.profile,x=state.plan,logs=state.logs.filter(l=>l.date===today()),k=logs.reduce((a,l)=>a+l.k,0);return head('My Cut.','Your information stays in this browser.')+`<div class="grid">${card('Selected plan',x?`<div class="metric">${x.k} kcal</div>${esc(x.id)} <a href="#calculator">Edit</a>`:link('calculator','Calculate'))}${card('Today’s logged calories',`<div class="metric">${rnd(k)}</div>${link('builder','Log a meal')}`)}${card('Latest weight',`<div class="metric">${state.weights.length?state.weights.at(-1).kg+' kg':p?p.weight+' kg':'—'}</div>`)}</div><section class="card"><h2>Weight history</h2><form id="weightform" class="row"><label>Weight (kg)<input name="kg" type="number" min="35" max="350" step=".1" required></label><button>Record</button></form>${state.weights.slice(-14).map((w,i)=>`<p>${esc(w.date)} — ${w.kg} kg</p>`).join('')}<p>Compare trends over several weeks, not individual measurements.</p>${link('plateau','Plateau guide')}</section><section class="card"><h2>Food diary</h2>${logs.map(l=>`<p>${esc(l.name)} — ${rnd(l.k)} kcal <button class="secondary" onclick="state.logs.splice(${state.logs.indexOf(l)},1);save();render()">Remove</button></p>`).join('')||'<p>No meals logged today.</p>'}</section>${x&&p?projection(p,x):''}`}
-function projection(p,x){let w=p.weight,rows=[];for(let i=1;i<=12;i++){let t=calc({...p,weight:w}).t;let delta=Math.max(0,(t-x.k)*7/7700);w=Math.max(0,w-delta);rows.push(`<tr><td>${i}</td><td>${rnd(w)} kg</td></tr>`)}return `<section class="card"><h2>Illustrative weight projection</h2><p>Recalculates energy needs each week; does not predict an exact plateau. Actual changes differ.</p><table><thead><tr><th>Week</th><th>Estimated weight</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>`}
-function guidePage(id){let g=guides.find(g=>g[0]===id);if(g)return head(g[1],g[2])+card(g[1],`<p>${g[3]}</p>${id==='extras'?link('recipes','Browse breakfast and snacks'):''}${id==='plateau'?link('dashboard','Review weight history'):''}`);return head('Cutting guides.','Short answers to practical questions.')+`<div class="grid">${guides.map(g=>card(g[1],`<p>${g[2]}</p><a href="#${g[0]}">Read more →</a>`)).join('')}</div>`}
-function settings(){return head('Your data.','No login, no server database. Local data may be lost when browser data is cleared.')+`<div class="card row"><button onclick="exportData()">Export backup</button><label>Import backup<input id="import" type="file" accept="application/json"></label><button class="secondary" onclick="if(confirm('Delete all CUT. data on this browser?')){state=defaults();save();render()}">Reset data</button></div>`}function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='cut-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function validateBackup(s){if(!s||typeof s!=='object')return false;return Object.keys(defaults()).every(k=>k in s)&&['foods','meals','logs','weights','kitchen','shopping','workouts'].every(k=>Array.isArray(s[k]))&&s.foods.every(f=>/^custom\d+$/.test(f.id)&&typeof f.name==='string'&&Number.isFinite(f.k)&&f.k>=0&&f.k<=1000&&Number.isFinite(f.g)&&f.g>=0&&(f.p===null||Number.isFinite(f.p)))&&(!s.profile||['age','height','weight','activity'].every(k=>Number.isFinite(s.profile[k])&&s.profile[k]>0))}
-function render(){clearInterval(timer);let r=location.hash.slice(1)||'home';let pages={home,calculator,builder,recipes:recipePage,kitchen,shopping,training,dashboard,settings};$('#app').innerHTML=pages[r]?pages[r]():guidePage(r);if(r==='home'){showTip();timer=setInterval(()=>{if(!paused){tip=(tip+1)%guides.length;showTip()}},6500)}if(r==='calculator'){$('#calcform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);state.profile={age:+f.get('age'),sex:f.get('sex'),height:+f.get('height'),weight:+f.get('weight'),activity:+f.get('activity'),eligible:f.has('eligible')};state.plan=null;save();showResults()};showResults()}if(r==='builder')bindBuilder();if(r==='recipes'){drawRecipes();['rtype','rmax','rkitchen'].forEach(id=>$('#'+id).oninput=drawRecipes)}if(r==='dashboard')$('#weightform').onsubmit=e=>{e.preventDefault();state.weights.push({date:today(),kg:+new FormData(e.target).get('kg')});save();render()};if(r==='settings')$('#import').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(!validateBackup(s))throw Error();if(confirm('Replace current local data with this backup?')){state=s;save();render()}}catch{alert('Invalid backup.')}};window.scrollTo(0,0)}window.addEventListener('hashchange',render);render();
+
+const $ = s => document.querySelector(s);
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+}[c]));
+
+const rnd = v => Math.round(v * 10) / 10;
+const today = () => new Date().toLocaleDateString('en-CA');
+
+/* ==============================
+   LOCAL STORAGE
+============================== */
+
+const defaults = () => ({
+    profile: null,
+    plan: null,
+    foods: [],
+    meals: [],
+    logs: [],
+    weights: [],
+    kitchen: [],
+    shopping: [],
+    workouts: []
+});
+
+let state;
+
+try {
+    state = {
+        ...defaults(),
+        ...JSON.parse(localStorage.getItem('cut.v1') || '{}')
+    };
+} catch {
+    state = defaults();
+}
+
+function save() {
+    try {
+        localStorage.setItem('cut.v1', JSON.stringify(state));
+    } catch {
+        alert('Browser storage unavailable. Export a backup in Settings.');
+    }
+}
+
+/* ==============================
+   FOOD DATABASE
+============================== */
+
+const base = [
+    ['spaghetti', 'Spaghetti (dry)', 350, 12, 60],
+    ['rice', 'Rice (dry)', 350, 7, 60],
+    ['potato', 'Potatoes (raw)', 77, 2, 250],
+    ['chicken', 'Chicken portions', 123, null, 150],
+    ['breast', 'Chicken breast (raw)', 120, 23, 150],
+    ['tomato', 'Chopped tomatoes', 25, 1, 100],
+    ['onion', 'Onion', 40, 1, 50],
+    ['broccoli', 'Broccoli', 34, 3, 100],
+    ['yogurt', 'Fat-free Greek yoghurt', 62, null, 150],
+    ['oats', 'Oats (dry)', 378, 13, 40],
+    ['powder', 'Protein powder', 380, 80, 30],
+    ['milk', 'Skimmed milk', 32, null, 150],
+    ['pb', 'Peanut butter', 619, null, 10],
+    ['jam', 'Jam', 241, null, 10],
+    ['cake', 'Rice cake (25 kcal each; assumed 7g)', 357.142857, null, 7],
+    ['oil', 'Olive oil', 884, 0, 5],
+    ['banana', 'Banana', 89, 1.1, 100],
+    ['berries', 'Strawberries', 32, .7, 100],
+    ['tuna', 'Tuna in water (drained)', 116, 26, 100],
+    ['egg', 'Whole egg (raw)', 143, 13, 50],
+    ['beans', 'Kidney beans (cooked)', 127, 8.7, 100],
+    ['tofu', 'Firm tofu', 144, 17, 100],
+    ['cabbage', 'Cabbage', 25, 1.3, 150],
+    ['gravy', 'Gravy granules (illustrative)', 400, null, 5],
+    ['coffee', 'Black coffee', 2, 0, 200],
+    ['popcorn', 'Air-popped popcorn', 387, 12, 20],
+    ['lentil', 'Lentils (cooked)', 116, 9, 100],
+    ['apple', 'Apple', 52, .3, 150],
+    ['carrot', 'Carrots', 41, .9, 100]
+].map(([id, name, k, p, g]) => ({
+    id, name, k, p, g
+}));
+
+const foods = () => [...base, ...state.foods];
+
+const food = id => foods().find(f => f.id === id);
+
+/* ==============================
+   RECIPES
+============================== */
+
+const recipes = [
+    {
+        name: 'Chicken spaghetti',
+        type: 'Dinner',
+        items: [
+            ['spaghetti', 60],
+            ['chicken', 150],
+            ['tomato', 100],
+            ['onion', 50]
+        ],
+        method: 'Cook spaghetti. Cook chicken thoroughly following pack instructions. Simmer tomatoes and onion, then combine.'
+    },
+    {
+        name: 'Chicken and rice',
+        type: 'Lunch',
+        items: [
+            ['rice', 60],
+            ['chicken', 150],
+            ['broccoli', 100]
+        ],
+        method: 'Cook rice and chicken separately. Steam broccoli and combine.'
+    },
+    {
+        name: 'PB&J rice cakes',
+        type: 'Snack',
+        items: [
+            ['cake', 14],
+            ['pb', 15],
+            ['jam', 15]
+        ],
+        method: 'Spread peanut butter and jam over two rice cakes.'
+    },
+    {
+        name: 'Lighter PB&J rice cakes',
+        type: 'Snack',
+        items: [
+            ['cake', 14],
+            ['pb', 5],
+            ['jam', 10],
+            ['yogurt', 30]
+        ],
+        method: 'Mix yoghurt with peanut butter and spread over rice cakes. Top with jam.'
+    },
+    {
+        name: 'Protein yoghurt bowl',
+        type: 'Breakfast',
+        items: [
+            ['yogurt', 200],
+            ['powder', 30],
+            ['berries', 100]
+        ],
+        method: 'Stir everything together and add fruit.'
+    },
+    {
+        name: 'Protein oats',
+        type: 'Breakfast',
+        items: [
+            ['oats', 40],
+            ['milk', 150],
+            ['powder', 30]
+        ],
+        method: 'Cook oats with milk. Stir in protein powder afterwards.'
+    },
+    {
+        name: 'Coffee and rice cakes',
+        type: 'Pre-workout',
+        items: [
+            ['coffee', 200],
+            ['cake', 14]
+        ],
+        method: 'Enjoy before training if tolerated.'
+    },
+    {
+        name: 'Protein shake',
+        type: 'Snack',
+        items: [
+            ['milk', 250],
+            ['powder', 30]
+        ],
+        method: 'Shake until smooth.'
+    },
+    {
+        name: 'Sweet yoghurt oat bowl',
+        type: 'Breakfast',
+        items: [
+            ['yogurt', 150],
+            ['oats', 30],
+            ['jam', 10]
+        ],
+        method: 'Mix together and chill if desired.'
+    },
+    {
+        name: 'Simple gravy',
+        type: 'Extras',
+        items: [
+            ['gravy', 5]
+        ],
+        method: 'Add hot water gradually according to the packaging instructions.'
+    },
+    {
+        name: 'Tuna potato bowl',
+        type: 'Lunch',
+        items: [
+            ['potato', 250],
+            ['tuna', 100],
+            ['cabbage', 100]
+        ],
+        method: 'Boil potatoes, drain tuna and serve with shredded cabbage.'
+    },
+    {
+        name: 'Lentil and rice bowl',
+        type: 'Dinner',
+        items: [
+            ['rice', 50],
+            ['lentil', 150],
+            ['tomato', 100]
+        ],
+        method: 'Cook rice and simmer lentils with tomatoes and seasonings.'
+    }
+];
+
+/* ==============================
+   GUIDES AND DAILY REMINDERS
+============================== */
+
+const guides = [
+    [
+        'basics',
+        'Cutting basics',
+        'Consistency beats perfection.',
+        'Build repeatable habits. Create a plan that fits your lifestyle instead of constantly relying on discipline.'
+    ],
+    [
+        'training',
+        'Training',
+        'Who said you have to feel weak in the gym?',
+        'Resistance training supports muscle retention. Maintain manageable training loads, fuel your workouts and prioritise recovery.'
+    ],
+    [
+        'volume',
+        'High-volume foods',
+        'Bigger meals, not necessarily more calories.',
+        'Vegetables, fruit, potatoes, soups and lean proteins can help create satisfying meals. Include sufficient fats and carbohydrates too.'
+    ],
+    [
+        'timing',
+        'Meal timing',
+        'Build meals around your day.',
+        'Regular meals and planned snacks can make hunger easier to manage. Persistent hunger may indicate that your deficit needs adjusting.'
+    ],
+    [
+        'plateau',
+        'Plateaus',
+        'The scale went up. Did you gain fat?',
+        'Water, sodium, digestion, glycogen and menstrual cycles affect scale weight. Compare trends over several weeks before making changes.'
+    ],
+    [
+        'flex',
+        'Flexible eating',
+        'Your favourite foods can fit.',
+        'Enjoy your favourite foods in suitable portions. One higher-calorie meal does not undo your progress.'
+    ],
+    [
+        'shopping',
+        'Shopping',
+        'Cutting need not be expensive.',
+        'Use affordable staples such as rice, oats, potatoes, frozen vegetables, eggs and yoghurt.'
+    ],
+    [
+        'recovery',
+        'Recovery and women’s health',
+        'Recovery is part of the plan.',
+        'Men and women need adequate energy and recovery. Persistent fatigue, dizziness, menstrual changes and poor recovery can indicate inadequate energy intake.'
+    ],
+    [
+        'maintenance',
+        'After the cut',
+        'A cut is temporary. Habits are permanent.',
+        'Return towards estimated maintenance and continue regular meals, resistance training and sustainable habits.'
+    ],
+    [
+        'extras',
+        'Extras',
+        'Small changes make meals easier.',
+        'Explore low-calorie snacks, fruit, yoghurt, rice cakes, oats, sauces and practical pre-workout options.'
+    ]
+];
+
+/* ==============================
+   NAVIGATION
+============================== */
+
+const nav = [
+    ['home', 'Home'],
+    ['calculator', 'Calculator'],
+    ['builder', 'Meal Builder'],
+    ['recipes', 'Recipes'],
+    ['training', 'Training'],
+    ['kitchen', 'My Kitchen'],
+    ['shopping', 'Shopping'],
+    ['guides', 'Guides'],
+    ['dashboard', 'My Cut']
+];
+
+$('#nav').innerHTML = nav.map(([r, n]) => `
+    <a href="#${r}">${n}</a>
+`).join('');
+
+function card(title, body) {
+    return `
+        <section class="card">
+            <h3>${title}</h3>
+            ${body}
+        </section>
+    `;
+}
+
+function link(route, text) {
+    return `<a class="button" href="#${route}">${text}</a>`;
+}
+
+function head(title, description) {
+    return `
+        <div class="eyebrow">CUT. / Toolkit</div>
+        <h1>${title}</h1>
+        <p class="muted">${description}</p>
+    `;
+}
+
+/* ==============================
+   HOMEPAGE
+============================== */
+
+function home() {
+    return `
+        <section class="hero">
+            <div class="eyebrow">
+                The practical fat loss guide
+            </div>
+
+            <h1>
+                Cut smarter.<br>
+                Train stronger.<br>
+                Eat better.
+            </h1>
+
+            <p>
+                Build a plan you can follow.
+                For men and women. No account required.
+            </p>
+
+            ${link('calculator', 'Start your cut')}
+            ${link('guides', 'Explore guides')}
+        </section>
+
+        <section
+            class="card tip"
+            style="margin-top:18px"
+            id="tip">
+        </section>
+
+        <h2>Everything you need.</h2>
+
+        <div class="grid">
+            ${[
+                ['calculator', 'Know your numbers', 'Maintenance and cutting estimates'],
+                ['builder', 'Build your meals', 'Adjust ingredients to your budget'],
+                ['training', 'Train your way', 'Routines for all goals'],
+                ['recipes', 'Simple food', 'Breakfast, snacks and dinners'],
+                ['plateau', 'Understand plateaus', 'Look beyond the daily scale'],
+                ['extras', 'Extras', 'Practical food and training tips']
+            ].map(([r, t, d]) => card(t, `
+                <p>${d}</p>
+                <a href="#${r}">Explore ↗</a>
+            `)).join('')}
+        </div>
+    `;
+}
+
+/* ==============================
+   ANIMATED REMINDER CAROUSEL
+============================== */
+
+let tip = 0;
+let timer;
+let tipStarted = 0;
+
+let paused = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+).matches;
+
+const tipDuration = 6500;
+
+function showTip() {
+    const container = $('#tip');
+
+    if (!container) return;
+
+    tip = (tip + guides.length) % guides.length;
+
+    const g = guides[tip];
+
+    if (!container.querySelector('.tip-content')) {
+        container.innerHTML = `
+            <div class="tip-header">
+                <div class="eyebrow">
+                    Daily reminders
+                </div>
+
+                <small class="tip-count"></small>
+            </div>
+
+            <a class="tip-content">
+                <h2></h2>
+            </a>
+
+            <div class="tip-bottom">
+                <a class="tip-link">
+                    Explore the guide ↗
+                </a>
+
+                <div class="tip-controls">
+                    <button
+                        type="button"
+                        aria-label="Previous reminder"
+                        onclick="moveTip(-1)">
+                        ←
+                    </button>
+
+                    <button
+                        type="button"
+                        id="tip-pause"
+                        onclick="pauseTip()">
+                    </button>
+
+                    <button
+                        type="button"
+                        aria-label="Next reminder"
+                        onclick="moveTip(1)">
+                        →
+                    </button>
+                </div>
+            </div>
+
+            <div class="tip-progress">
+                ${guides.map((_, i) => `
+                    <button
+                        type="button"
+                        aria-label="Reminder ${i + 1}"
+                        onclick="selectTip(${i})">
+                    </button>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    const content = container.querySelector('.tip-content');
+
+    content.href = '#' + g[0];
+    content.querySelector('h2').textContent = g[2];
+
+    content.classList.remove('cut-enter');
+    void content.offsetWidth;
+    content.classList.add('cut-enter');
+
+    container.querySelector('.tip-link').href = '#' + g[0];
+
+    container.querySelector('.tip-count').textContent =
+        `${String(tip + 1).padStart(2, '0')} / ${String(guides.length).padStart(2, '0')}`;
+
+    const pause = container.querySelector('#tip-pause');
+
+    pause.textContent = paused ? '▶' : 'Ⅱ';
+
+    pause.setAttribute(
+        'aria-label',
+        paused ? 'Resume reminders' : 'Pause reminders'
+    );
+
+    container.querySelectorAll('.tip-progress button')
+        .forEach((button, i) => {
+            button.setAttribute(
+                'aria-current',
+                String(i === tip)
+            );
+        });
+
+    container.style.setProperty('--tip-progress', '0%');
+}
+
+function startTipTimer() {
+    clearInterval(timer);
+
+    if (paused || !$('#tip')) return;
+
+    tipStarted = performance.now();
+
+    timer = setInterval(() => {
+        const container = $('#tip');
+
+        if (!container) {
+            clearInterval(timer);
+            return;
+        }
+
+        const elapsed = performance.now() - tipStarted;
+
+        const progress = Math.min(
+            100,
+            elapsed / tipDuration * 100
+        );
+
+        container.style.setProperty(
+            '--tip-progress',
+            `${progress}%`
+        );
+
+        if (elapsed >= tipDuration) {
+            tip = (tip + 1) % guides.length;
+            showTip();
+            tipStarted = performance.now();
+        }
+    }, 30);
+}
+
+function moveTip(direction) {
+    tip = (
+        tip + direction + guides.length
+    ) % guides.length;
+
+    showTip();
+    startTipTimer();
+}
+
+function selectTip(index) {
+    tip = index;
+
+    showTip();
+    startTipTimer();
+}
+
+function pauseTip() {
+    paused = !paused;
+
+    showTip();
+    startTipTimer();
+}
+
+/* ==============================
+   CALORIE CALCULATOR
+============================== */
+
+function calc(profile) {
+    const bmr =
+        10 * profile.weight +
+        6.25 * profile.height -
+        5 * profile.age +
+        (profile.sex === 'male' ? 5 : -161);
+
+    const t = Math.round(bmr * profile.activity);
+
+    const bmi =
+        profile.weight /
+        Math.pow(profile.height / 100, 2);
+
+    return {
+        bmr: Math.round(bmr),
+        t,
+        bmi: rnd(bmi)
+    };
+}
+
+function calculator() {
+    const p = state.profile || {};
+
+    return head(
+        'Know your numbers.',
+        'Calculate your estimated maintenance and compare cutting plans.'
+    ) + `
+        <section class="card">
+
+            <form id="calcform">
+
+                <div class="grid">
+
+                    <label>
+                        Age
+                        <input
+                            name="age"
+                            type="number"
+                            min="18"
+                            max="100"
+                            value="${p.age || ''}"
+                            required>
+                    </label>
+
+                    <label>
+                        Sex for calorie estimation
+                        <select name="sex">
+                            <option value="male"
+                                ${p.sex === 'male' ? 'selected' : ''}>
+                                Male
+                            </option>
+
+                            <option value="female"
+                                ${p.sex === 'female' ? 'selected' : ''}>
+                                Female
+                            </option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Height (cm)
+                        <input
+                            name="height"
+                            type="number"
+                            min="120"
+                            max="230"
+                            value="${p.height || ''}"
+                            required>
+                    </label>
+
+                    <label>
+                        Weight (kg)
+                        <input
+                            name="weight"
+                            type="number"
+                            min="35"
+                            max="350"
+                            step=".1"
+                            value="${p.weight || ''}"
+                            required>
+                    </label>
+
+                </div>
+
+                <label>
+                    Activity level
+
+                    <select name="activity">
+                        ${[
+                            [1.2, 'Sedentary'],
+                            [1.375, 'Lightly active'],
+                            [1.55, 'Moderately active'],
+                            [1.725, 'Very active'],
+                            [1.9, 'Extremely active']
+                        ].map(([v, text]) => `
+                            <option value="${v}"
+                                ${p.activity === v ? 'selected' : ''}>
+                                ${text}
+                            </option>
+                        `).join('')}
+                    </select>
+                </label>
+
+                <label>
+                    <input
+                        type="checkbox"
+                        name="eligible"
+                        ${p.eligible ? 'checked' : ''}>
+
+                    I am an adult for whom weight loss
+                    is appropriate, and I am not pregnant,
+                    breastfeeding or affected by an eating disorder.
+                </label>
+
+                <button type="submit">
+                    Calculate my calories
+                </button>
+
+            </form>
+
+        </section>
+
+        <div id="results"></div>
+    `;
+}
+
+function getPlans(p) {
+    const { t, bmi } = calc(p);
+
+    return [
+        {
+            id: 'Maintenance',
+            ratio: 1
+        },
+        {
+            id: 'Gradual cut',
+            ratio: .80
+        },
+        {
+            id: 'Standard cut',
+            ratio: .68
+        },
+        {
+            id: 'Aggressive cut',
+            ratio: .58
+        }
+    ].map(plan => {
+        const k = plan.ratio === 1
+            ? t
+            : Math.round(t * plan.ratio / 50) * 50;
+
+        const deficit = Math.max(0, t - k);
+
+        const weekly = deficit * 7 / 7700;
+
+        const allowed =
+            plan.ratio === 1 ||
+            (
+                p.eligible &&
+                bmi >= 25 &&
+                k >= 1500 &&
+                deficit <= 750 &&
+                weekly <= p.weight * .01 &&
+                plan.ratio >= .8
+            );
+
+        return {
+            ...plan,
+            k,
+            deficit,
+            weekly,
+            allowed
+        };
+    });
+}
+
+function showResults() {
+    const out = $('#results');
+
+    if (!out || !state.profile) return;
+
+    const p = state.profile;
+
+    const { bmr, t, bmi } = calc(p);
+
+    const referenceWeight = Math.min(
+        p.weight,
+        25 * Math.pow(p.height / 100, 2)
+    );
+
+    const proteinMin = Math.round(referenceWeight * 1.6);
+    const proteinMax = Math.round(referenceWeight * 2);
+
+    out.innerHTML = `
+        <h2>Your results.</h2>
+
+        <div class="grid">
+
+            ${card(
+                'Maintenance',
+                `<div class="metric">${t.toLocaleString()} kcal</div>
+                <small>Estimated daily expenditure</small>`
+            )}
+
+            ${card(
+                'BMR',
+                `<div class="metric">${bmr.toLocaleString()} kcal</div>
+                <small>Estimated resting expenditure</small>`
+            )}
+
+            ${card(
+                'BMI',
+                `<div class="metric">${bmi}</div>
+                <small>Screening estimate, not body composition</small>`
+            )}
+
+        </div>
+
+        <div class="grid">
+
+            ${getPlans(p).map((plan, i) => card(
+                plan.id,
+                `
+                    <div class="metric">
+                        ${plan.k.toLocaleString()} kcal
+                    </div>
+
+                    <div class="bar">
+                        <i style="width:${plan.ratio * 100}%"></i>
+                    </div>
+
+                    <p>
+                        Daily deficit: ${plan.deficit} kcal
+                    </p>
+
+                    <p>
+                        Initial theoretical loss:
+                        ${plan.weekly.toFixed(2)} kg/week
+                    </p>
+
+                    <p>
+                        Protein range:
+                        ${proteinMin}–${proteinMax}g
+                    </p>
+
+                    ${
+                        plan.allowed
+                            ? `<button onclick="choosePlan(${i})">
+                                Select plan
+                               </button>`
+                            : `<small>
+                                Educational comparison only.
+                                Not available as a self-directed plan.
+                               </small>`
+                    }
+                `
+            )).join('')}
+
+        </div>
+
+        <div class="notice">
+            <strong>Aggressive cutting</strong>
+
+            <p>
+                The aggressive ratio is a short-term
+                comparison, not an automatic recommendation.
+                Six weeks is the proposed programme limit,
+                not a guarantee of safety.
+                Excessively restrictive targets cannot be selected.
+            </p>
+        </div>
+
+        <p class="muted">
+            Estimates are not guaranteed.
+            Your actual requirements may differ.
+        </p>
+    `;
+}
+
+function choosePlan(index) {
+    if (!state.profile) return;
+
+    const plan = getPlans(state.profile)[index];
+
+    if (!plan || !plan.allowed) return;
+
+    state.plan = {
+        id: plan.id,
+        k: plan.k,
+        started: today()
+    };
+
+    save();
+
+    location.hash = 'dashboard';
+}
+
+/* ==============================
+   MEAL BUILDER
+============================== */
+
+let meal = [];
+
+let budget = 500;
+
+function sum(items) {
+    return items.reduce((a, x) => {
+        const f = food(x.id);
+
+        if (f) {
+            a.k += f.k * x.g / 100;
+
+            if (f.p == null) {
+                if (x.g > 0) a.unknown = true;
+            } else {
+                a.p += f.p * x.g / 100;
+            }
+        }
+
+        return a;
+
+    }, {
+        k: 0,
+        p: 0,
+        unknown: false
+    });
+}
+
+function itemsOf(recipe) {
+    return recipe.items.map(([id, g]) => ({
+        id,
+        g,
+        lock: false
+    }));
+}
+
+function builder() {
+    return head(
+        'Build your meal.',
+        'Add ingredients, adjust portions and create meals around your preferences.'
+    ) + `
+
+        <div class="split">
+
+            <section class="card">
+
+                <h2>Ingredients</h2>
+
+                <input
+                    id="search"
+                    placeholder="Search ingredients">
+
+                <div class="scroll" id="foodlist"></div>
+
+                <h3>Add custom food</h3>
+
+                <form id="custom">
+
+                    <label>
+                        Food name
+                        <input
+                            name="name"
+                            required
+                            maxlength="100">
+                    </label>
+
+                    <label>
+                        Calories per 100g
+                        <input
+                            name="k"
+                            type="number"
+                            min="0"
+                            max="1000"
+                            step=".1"
+                            required>
+                    </label>
+
+                    <label>
+                        Protein per 100g (optional)
+                        <input
+                            name="p"
+                            type="number"
+                            min="0"
+                            max="100"
+                            step=".1">
+                    </label>
+
+                    <button>Add ingredient</button>
+
+                </form>
+
+            </section>
+
+            <section class="card" id="drop">
+
+                <h2>Your meal</h2>
+
+                <label>
+                    Meal calorie budget
+
+                    <input
+                        id="budget"
+                        type="number"
+                        min="1"
+                        max="5000"
+                        value="${budget}">
+                </label>
+
+                <div id="totals"></div>
+
+                <div id="ingredients"></div>
+
+                <div class="row">
+
+                    <button onclick="balanceMeal()">
+                        Smart balance
+                    </button>
+
+                    <button
+                        class="secondary"
+                        onclick="clearMeal()">
+                        Clear
+                    </button>
+
+                </div>
+
+                <div id="suggestion"></div>
+
+                <h3>Save your meal</h3>
+
+                <input
+                    id="mealname"
+                    placeholder="Meal name"
+                    maxlength="100">
+
+                <div class="row" style="margin-top:12px">
+
+                    <button onclick="saveMeal()">
+                        Save recipe
+                    </button>
+
+                    <button
+                        class="secondary"
+                        onclick="logMeal()">
+                        Log meal
+                    </button>
+
+                    <button
+                        class="secondary"
+                        onclick="shopMeal()">
+                        Add to shopping
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <section class="card" style="margin-top:18px">
+
+            <h2>Raw-to-cooked calculator</h2>
+
+            <form id="batch">
+
+                <div class="grid">
+
+                    <label>
+                        Dry weight (g)
+                        <input
+                            name="dry"
+                            type="number"
+                            min="1"
+                            step=".1"
+                            required>
+                    </label>
+
+                    <label>
+                        Total cooked weight (g)
+                        <input
+                            name="cooked"
+                            type="number"
+                            min="1"
+                            step=".1"
+                            required>
+                    </label>
+
+                    <label>
+                        Dry calories per 100g
+                        <input
+                            name="k"
+                            type="number"
+                            min="0"
+                            max="1000"
+                            step=".1"
+                            required>
+                    </label>
+
+                    <label>
+                        Cooked serving (g)
+                        <input
+                            name="serving"
+                            type="number"
+                            min="1"
+                            step=".1"
+                            required>
+                    </label>
+
+                </div>
+
+                <button>Calculate serving</button>
+
+            </form>
+
+            <div id="batchout"></div>
+
+            <small>
+                Assumes an evenly mixed batch without
+                additional calorie-containing ingredients.
+            </small>
+
+        </section>
+    `;
+}
+
+function drawFoods() {
+    const search = $('#search').value.toLowerCase();
+
+    $('#foodlist').innerHTML = foods()
+        .filter(f => f.name.toLowerCase().includes(search))
+        .map(f => `
+            <div
+                class="food"
+                draggable="true"
+                ondragstart="event.dataTransfer.setData(
+                    'text/plain',
+                    '${f.id}'
+                )">
+
+                <div class="row">
+
+                    <div>
+                        <strong>${esc(f.name)}</strong>
+
+                        <div>
+                            <small>
+                                ${rnd(f.k)} kcal / 100g
+                            </small>
+                        </div>
+                    </div>
+
+                    <button
+                        class="secondary"
+                        onclick="addFood('${f.id}')">
+                        +
+                    </button>
+
+                </div>
+            </div>
+        `).join('');
+}
+
+function addFood(id) {
+    const f = food(id);
+
+    if (!f) return;
+
+    meal.push({
+        id,
+        g: f.g,
+        lock: false
+    });
+
+    drawMeal();
+}
+
+function drawMeal() {
+    $('#ingredients').innerHTML = meal.map((x, i) => {
+
+        const f = food(x.id);
+
+        if (!f) return '';
+
+        return `
+            <div class="ingredient">
+
+                <div class="name">
+                    <strong>${esc(f.name)}</strong>
+
+                    <div>
+                        <small>
+                            ${rnd(f.k)} kcal / 100g
+                        </small>
+                    </div>
+                </div>
+
+                <input
+                    type="number"
+                    min="0"
+                    max="5000"
+                    step="1"
+                    value="${x.g}"
+                    aria-label="${esc(f.name)} grams"
+                    oninput="changeGrams(${i}, this.value)">
+
+                <div>
+
+                    <strong id="ingredient-kcal-${i}">
+                        ${rnd(f.k * x.g / 100)} kcal
+                    </strong>
+
+                    <label>
+                        <input
+                            type="checkbox"
+                            ${x.lock ? 'checked' : ''}
+                            onchange="lockIngredient(
+                                ${i},
+                                this.checked
+                            )">
+                        Lock
+                    </label>
+
+                </div>
+
+                <button
+                    class="secondary"
+                    onclick="removeFood(${i})">
+                    ×
+                </button>
+
+            </div>
+        `;
+    }).join('') || `
+        <p class="muted">
+            Drag ingredients here or press the + button.
+        </p>
+    `;
+
+    $('#suggestion').innerHTML = '';
+
+    drawTotals();
+}
+
+function changeGrams(index, value) {
+    const g = Number(value);
+
+    if (!Number.isFinite(g) || g < 0 || g > 5000) {
+        return;
+    }
+
+    meal[index].g = g;
+
+    const f = food(meal[index].id);
+
+    $('#ingredient-kcal-' + index).textContent =
+        `${rnd(f.k * g / 100)} kcal`;
+
+    $('#suggestion').innerHTML = '';
+
+    drawTotals();
+}
+
+function lockIngredient(index, value) {
+    meal[index].lock = value;
+
+    $('#suggestion').innerHTML = '';
+}
+
+function removeFood(index) {
+    meal.splice(index, 1);
+
+    drawMeal();
+}
+
+function clearMeal() {
+    meal = [];
+
+    drawMeal();
+}
+
+function drawTotals() {
+    const total = sum(meal);
+
+    const remaining = budget - total.k;
+
+    $('#totals').innerHTML = `
+
+        <div class="grid">
+
+            <div>
+                <small>Total calories</small>
+                <div class="metric">
+                    ${rnd(total.k)}
+                </div>
+            </div>
+
+            <div>
+                <small>
+                    ${remaining >= 0 ? 'Remaining' : 'Over budget'}
+                </small>
+
+                <div class="metric">
+                    ${rnd(Math.abs(remaining))}
+                </div>
+            </div>
+
+            <div>
+                <small>
+                    Protein ${total.unknown ? '(partial)' : ''}
+                </small>
+
+                <div class="metric">
+                    ${rnd(total.p)}g
+                </div>
+            </div>
+
+        </div>
+
+        <div class="bar">
+            <i style="
+                width:${Math.min(100, total.k / budget * 100)}%;
+                background:${remaining < 0 ? '#ad8642' : '#76974a'}
+            "></i>
+        </div>
+    `;
+}
+
+/* ==============================
+   SMART PORTION BALANCING
+============================== */
+
+let proposedMeal = null;
+
+function balanceMeal() {
+    if (!meal.length) return;
+
+    const locked = meal.filter(x => x.lock);
+
+    const adjustable = meal.filter(x => !x.lock);
+
+    const lockedCalories = sum(locked).k;
+
+    const adjustableCalories = sum(adjustable).k;
+
+    if (lockedCalories > budget) {
+        $('#suggestion').textContent =
+            'Locked ingredients already exceed your budget.';
+
+        return;
+    }
+
+    if (!adjustable.length || adjustableCalories <= 0) {
+        $('#suggestion').textContent =
+            'Unlock an ingredient to adjust its portion.';
+
+        return;
+    }
+
+    if (sum(meal).k <= budget) {
+        $('#suggestion').textContent =
+            'Your meal is already within the budget.';
+
+        return;
+    }
+
+    const available = budget - lockedCalories;
+
+    const ratio = available / adjustableCalories;
+
+    proposedMeal = meal.map(x => ({
+        ...x,
+        g: x.lock
+            ? x.g
+            : Math.floor(x.g * ratio)
+    }));
+
+    $('#suggestion').innerHTML = `
+        <div class="notice">
+
+            <strong>Suggested adjustments</strong>
+
+            ${proposedMeal.map((x, i) => `
+                <p>
+                    ${esc(food(x.id).name)}:
+                    ${meal[i].g}g → ${x.g}g
+                </p>
+            `).join('')}
+
+            <p>
+                New total:
+                ${rnd(sum(proposedMeal).k)} kcal
+            </p>
+
+            <button onclick="applyBalance()">
+                Apply changes
+            </button>
+
+            <button
+                class="secondary"
+                onclick="cancelBalance()">
+                Cancel
+            </button>
+
+        </div>
+    `;
+}
+
+function applyBalance() {
+    if (!proposedMeal) return;
+
+    meal = proposedMeal;
+
+    proposedMeal = null;
+
+    drawMeal();
+}
+
+function cancelBalance() {
+    proposedMeal = null;
+
+    $('#suggestion').innerHTML = '';
+}
+
+/* ==============================
+   SAVE AND LOG MEALS
+============================== */
+
+function saveMeal() {
+    if (!meal.length) return;
+
+    const name =
+        $('#mealname').value.trim() || 'Custom meal';
+
+    state.meals.push({
+        name,
+        type: 'Saved',
+        items: meal.map(x => [x.id, x.g]),
+        method: 'Custom recipe created in CUT. Meal Builder.'
+    });
+
+    save();
+
+    alert('Recipe saved.');
+}
+
+function logMeal() {
+    if (!meal.length) return;
+
+    const name =
+        $('#mealname').value.trim() || 'Custom meal';
+
+    state.logs.push({
+        name,
+        date: today(),
+        ...sum(meal)
+    });
+
+    save();
+
+    alert('Meal logged.');
+}
+
+function shopMeal() {
+    meal.forEach(x => {
+        const existing = state.shopping.find(
+            s => s.id === x.id
+        );
+
+        if (existing) {
+            existing.g += x.g;
+        } else {
+            state.shopping.push({
+                id: x.id,
+                g: x.g,
+                done: false
+            });
+        }
+    });
+
+    save();
+
+    alert('Added to shopping list.');
+}
+
+/* ==============================
+   MEAL BUILDER EVENTS
+============================== */
+
+function bindBuilder() {
+    drawFoods();
+    drawMeal();
+
+    $('#search').oninput = drawFoods;
+
+    $('#budget').oninput = e => {
+        const n = Number(e.target.value);
+
+        if (n > 0 && n <= 5000) {
+            budget = n;
+
+            drawTotals();
+
+            $('#suggestion').innerHTML = '';
+        }
+    };
+
+    $('#drop').ondragover = e => {
+        e.preventDefault();
+    };
+
+    $('#drop').ondrop = e => {
+        e.preventDefault();
+
+        addFood(
+            e.dataTransfer.getData('text/plain')
+        );
+    };
+
+    $('#custom').onsubmit = e => {
+        e.preventDefault();
+
+        const f = new FormData(e.target);
+
+        state.foods.push({
+            id: 'custom' + Date.now(),
+            name: String(f.get('name')).trim(),
+            k: Number(f.get('k')),
+            p: f.get('p') === ''
+                ? null
+                : Number(f.get('p')),
+            g: 100
+        });
+
+        save();
+
+        e.target.reset();
+
+        drawFoods();
+    };
+
+    $('#batch').onsubmit = e => {
+        e.preventDefault();
+
+        const f = new FormData(e.target);
+
+        const dry = Number(f.get('dry'));
+        const cooked = Number(f.get('cooked'));
+        const k = Number(f.get('k'));
+        const serving = Number(f.get('serving'));
+
+        if (serving > cooked) {
+            $('#batchout').textContent =
+                'Serving exceeds total cooked batch.';
+
+            return;
+        }
+
+        const calories =
+            dry * k / 100 * serving / cooked;
+
+        const dryEquivalent =
+            dry * serving / cooked;
+
+        $('#batchout').innerHTML = `
+            <h3>${rnd(calories)} kcal</h3>
+            <p>${rnd(dryEquivalent)}g dry equivalent</p>
+        `;
+    };
+}
+
+/* ==============================
+   RECIPE LIBRARY
+============================== */
+
+function allRecipes() {
+    return [...recipes, ...state.meals];
+}
+
+function recipePage() {
+    return head(
+        'Simple meals.',
+        'Every recipe can be adjusted in the Meal Builder.'
+    ) + `
+
+        <div class="grid">
+
+            <label>
+                Meal type
+
+                <select id="rtype">
+
+                    <option>All</option>
+
+                    ${[
+                        'Breakfast',
+                        'Lunch',
+                        'Dinner',
+                        'Snack',
+                        'Pre-workout',
+                        'Extras',
+                        'Saved'
+                    ].map(x => `
+                        <option>${x}</option>
+                    `).join('')}
+
+                </select>
+            </label>
+
+            <label>
+                Maximum calories
+
+                <input
+                    id="rmax"
+                    type="number"
+                    min="1"
+                    placeholder="Any">
+            </label>
+
+            <label>
+                <input
+                    id="rkitchen"
+                    type="checkbox">
+
+                Only ingredients in my kitchen
+            </label>
+
+        </div>
+
+        <div class="grid" id="recipes"></div>
+    `;
+}
+
+function drawRecipes() {
+    const type = $('#rtype').value;
+
+    const max = Number($('#rmax').value) || Infinity;
+
+    const only = $('#rkitchen').checked;
+
+    $('#recipes').innerHTML = allRecipes()
+        .map((r, i) => ({
+            r,
+            i,
+            a: sum(itemsOf(r))
+        }))
+        .filter(({ r, a }) =>
+            (type === 'All' || r.type === type) &&
+            a.k <= max &&
+            (
+                !only ||
+                r.items.every(([id]) =>
+                    state.kitchen.includes(id)
+                )
+            )
+        )
+        .map(({ r, i, a }) => card(
+            esc(r.name),
+            `
+                <div class="eyebrow">
+                    ${esc(r.type)}
+                </div>
+
+                <p>
+                    ${rnd(a.k)} kcal ·
+                    ${rnd(a.p)}g protein
+                    ${a.unknown ? '(partial)' : ''}
+                </p>
+
+                <p>${esc(r.method)}</p>
+
+                <button onclick="openRecipe(${i})">
+                    Edit in Meal Builder
+                </button>
+            `
+        )).join('') || `
+            <p>No matching recipes.</p>
+        `;
+}
+
+function openRecipe(index) {
+    const recipe = allRecipes()[index];
+
+    if (!recipe) return;
+
+    meal = itemsOf(recipe);
+
+    budget = Math.max(
+        1,
+        Math.ceil(sum(meal).k / 50) * 50
+    );
+
+    location.hash = 'builder';
+}
+
+/* ==============================
+   MY KITCHEN
+============================== */
+
+function kitchen() {
+    return head(
+        'My kitchen.',
+        'Select ingredients you already have at home.'
+    ) + `
+
+        <div class="grid">
+
+            ${foods().map(f => card(
+                esc(f.name),
+                `
+                    <label>
+
+                        <input
+                            type="checkbox"
+                            ${state.kitchen.includes(f.id)
+                                ? 'checked'
+                                : ''}
+                            onchange="toggleKitchen(
+                                '${f.id}',
+                                this.checked
+                            )">
+
+                        In my kitchen
+
+                    </label>
+                `
+            )).join('')}
+
+        </div>
+
+        ${link('recipes', 'Find recipes')}
+    `;
+}
+
+function toggleKitchen(id, checked) {
+    state.kitchen = checked
+
+        ? [...new Set([...state.kitchen, id])]
+
+        : state.kitchen.filter(x => x !== id);
+
+    save();
+}
+
+/* ==============================
+   SHOPPING LIST
+============================== */
+
+function shopping() {
+    return head(
+        'Shop smarter.',
+        'Build an affordable shopping list from recipes and everyday staples.'
+    ) + `
+
+        <button onclick="addStaples()">
+            Add basic staples
+        </button>
+
+        <div class="card" style="margin-top:18px">
+
+            ${state.shopping.map((s, i) => `
+
+                <div class="row">
+
+                    <label>
+
+                        <input
+                            type="checkbox"
+                            ${s.done ? 'checked' : ''}
+                            onchange="
+                                state.shopping[${i}].done=this.checked;
+                                save();
+                            ">
+
+                        ${esc(food(s.id)?.name || 'Unknown food')}
+
+                        — ${rnd(s.g)}g
+
+                    </label>
+
+                    <button
+                        class="secondary"
+                        onclick="
+                            state.shopping.splice(${i},1);
+                            save();
+                            render();
+                        ">
+
+                        Remove
+
+                    </button>
+
+                </div>
+
+            `).join('') || `
+                <p>Your shopping list is empty.</p>
+            `}
+
+        </div>
+    `;
+}
+
+function addStaples() {
+    [
+        'oats',
+        'rice',
+        'potato',
+        'breast',
+        'yogurt',
+        'broccoli',
+        'berries',
+        'beans'
+    ].forEach(id => {
+        if (!state.shopping.some(s => s.id === id)) {
+            state.shopping.push({
+                id,
+                g: food(id).g,
+                done: false
+            });
+        }
+    });
+
+    save();
+
+    render();
+}
+
+/* ==============================
+   TRAINING
+============================== */
+
+function training() {
+    return head(
+        'Train your way.',
+        'Every routine is available to both men and women.'
+    ) + `
+
+        <section class="card">
+
+            <label>
+                Training days per week
+
+                <select id="days">
+                    <option>2</option>
+                    <option>3</option>
+                    <option>4</option>
+                </select>
+            </label>
+
+            <label>
+                Equipment
+
+                <select id="equipment">
+
+                    <option value="gym">
+                        Gym
+                    </option>
+
+                    <option value="home">
+                        Home / bodyweight
+                    </option>
+
+                </select>
+            </label>
+
+            <label>
+                Training focus
+
+                <select id="focus">
+
+                    <option>Balanced</option>
+
+                    <option>Glutes and legs</option>
+
+                    <option>Upper body</option>
+
+                </select>
+            </label>
+
+            <button onclick="makeWorkout()">
+                Show routine
+            </button>
+
+            <div id="routine">
+
+                ${state.workouts.map((x, i) => `
+                    <p>
+                        <strong>Day ${i + 1}</strong>
+                        — ${esc(x)}
+                    </p>
+                `).join('')}
+
+            </div>
+
+        </section>
+    `;
+}
+
+function makeWorkout() {
+    const days = Number($('#days').value);
+
+    const home = $('#equipment').value === 'home';
+
+    const focus = $('#focus').value;
+
+    const upper = home
+
+        ? 'Incline push-ups, backpack rows, light overhead press'
+
+        : 'Chest press, cable row, lat pulldown, shoulder press';
+
+    const lower = home
+
+        ? 'Squats, glute bridges, split squats, calf raises'
+
+        : 'Leg press, Romanian deadlift, hip thrust, calf raises';
+
+    const routine = Array.from(
+        { length: days },
+
+        (_, i) => days === 4
+
+            ? (i % 2 ? lower : upper)
+
+            : upper + ', ' + lower
+    );
+
+    if (focus === 'Glutes and legs') {
+        routine[0] += ', glute bridge';
+    }
+
+    if (focus === 'Upper body') {
+        routine[0] += ', lateral raise';
+    }
+
+    $('#routine').innerHTML = routine.map((x, i) => `
+        <div class="card" style="margin-top:12px">
+
+            <h3>Day ${i + 1}</h3>
+
+            <p>${esc(x)}</p>
+
+        </div>
+    `).join('') + `
+
+        <p class="muted">
+
+            Start with manageable sets of 8–12 repetitions.
+            Rest between sessions and adjust according to
+            your experience and recovery.
+
+        </p>
+    `;
+
+    state.workouts = routine;
+
+    save();
+}
+
+/* ==============================
+   PERSONAL DASHBOARD
+============================== */
+
+function dashboard() {
+    const p = state.profile;
+
+    const plan = state.plan;
+
+    const logs = state.logs.filter(
+        l => l.date === today()
+    );
+
+    const calories = logs.reduce(
+        (total, log) => total + log.k,
+        0
+    );
+
+    const latestWeight = state.weights.length
+
+        ? state.weights.at(-1).kg + ' kg'
+
+        : p
+
+            ? p.weight + ' kg'
+
+            : '—';
+
+    return head(
+        'My Cut.',
+        'Your information stays in this browser.'
+    ) + `
+
+        <div class="grid">
+
+            ${card(
+                'Selected plan',
+
+                plan
+
+                    ? `
+                        <div class="metric">
+                            ${plan.k} kcal
+                        </div>
+
+                        ${esc(plan.id)}
+
+                        <a href="#calculator">
+                            Edit plan ↗
+                        </a>
+                    `
+
+                    : link('calculator', 'Calculate')
+            )}
+
+            ${card(
+                'Today’s logged calories',
+
+                `
+                    <div class="metric">
+                        ${rnd(calories)}
+                    </div>
+
+                    ${link('builder', 'Log a meal')}
+                `
+            )}
+
+            ${card(
+                'Latest weight',
+
+                `
+                    <div class="metric">
+                        ${latestWeight}
+                    </div>
+                `
+            )}
+
+        </div>
+
+        <section class="card">
+
+            <h2>Weight history</h2>
+
+            <form id="weightform" class="row">
+
+                <label>
+                    Weight (kg)
+
+                    <input
+                        name="kg"
+                        type="number"
+                        min="35"
+                        max="350"
+                        step=".1"
+                        required>
+                </label>
+
+                <button>Record weight</button>
+
+            </form>
+
+            ${state.weights.slice(-14).map(w => `
+                <p>
+                    ${esc(w.date)} — ${w.kg} kg
+                </p>
+            `).join('')}
+
+            <p class="muted">
+                Compare weight trends over several weeks.
+            </p>
+
+            ${link('plateau', 'Plateau guide')}
+
+        </section>
+
+        <section class="card" style="margin-top:18px">
+
+            <h2>Food diary</h2>
+
+            ${logs.map(l => `
+
+                <div class="row">
+
+                    <p>
+                        ${esc(l.name)} —
+                        ${rnd(l.k)} kcal
+                    </p>
+
+                    <button
+                        class="secondary"
+                        onclick="
+                            state.logs.splice(
+                                ${state.logs.indexOf(l)},
+                                1
+                            );
+                            save();
+                            render();
+                        ">
+
+                        Remove
+
+                    </button>
+
+                </div>
+
+            `).join('') || `
+                <p>No meals logged today.</p>
+            `}
+
+        </section>
+
+        ${plan && p ? projection(p, plan) : ''}
+    `;
+}
+
+/* ==============================
+   WEIGHT PROJECTION
+============================== */
+
+function projection(profile, plan) {
+    let weight = profile.weight;
+
+    const rows = [];
+
+    for (let week = 1; week <= 12; week++) {
+
+        const maintenance = calc({
+            ...profile,
+            weight
+        }).t;
+
+        const loss = Math.max(
+            0,
+            (maintenance - plan.k) * 7 / 7700
+        );
+
+        weight = Math.max(
+            0,
+            weight - loss
+        );
+
+        rows.push({
+            week,
+            weight: rnd(weight)
+        });
+    }
+
+    return `
+
+        <section class="card" style="margin-top:18px">
+
+            <h2>Illustrative weight projection</h2>
+
+            <p class="muted">
+                Maintenance is recalculated each week.
+                This does not predict an exact plateau
+                or guarantee future weight loss.
+            </p>
+
+            ${rows.map(r => `
+                <div class="row">
+
+                    <strong>Week ${r.week}</strong>
+
+                    <span>${r.weight} kg</span>
+
+                </div>
+            `).join('')}
+
+        </section>
+    `;
+}
+
+/* ==============================
+   EDUCATIONAL GUIDES
+============================== */
+
+function guidePage(id) {
+    const guide = guides.find(g => g[0] === id);
+
+    if (guide) {
+
+        return head(guide[1], guide[2]) + card(
+            guide[1],
+
+            `
+                <p>${guide[3]}</p>
+
+                ${id === 'extras'
+                    ? link('recipes', 'Browse breakfast and snacks')
+                    : ''}
+
+                ${id === 'plateau'
+                    ? link('dashboard', 'Review weight history')
+                    : ''}
+
+                ${id === 'volume'
+                    ? link('builder', 'Build a meal')
+                    : ''}
+
+                ${id === 'basics'
+                    ? link('calculator', 'Calculate your calories')
+                    : ''}
+            `
+        );
+    }
+
+    return head(
+        'Cutting guides.',
+        'Short answers to practical questions.'
+    ) + `
+
+        <div class="grid">
+
+            ${guides.map(g => card(
+                g[1],
+                `
+                    <p>${g[2]}</p>
+
+                    <a href="#${g[0]}">
+                        Read more ↗
+                    </a>
+                `
+            )).join('')}
+
+        </div>
+    `;
+}
+
+/* ==============================
+   SETTINGS AND BACKUPS
+============================== */
+
+function settings() {
+    return head(
+        'Your data.',
+        'No login. No server database. Your browser stores your information.'
+    ) + `
+
+        <div class="card row">
+
+            <button onclick="exportData()">
+                Export backup
+            </button>
+
+            <label>
+                Import backup
+
+                <input
+                    id="import"
+                    type="file"
+                    accept="application/json">
+            </label>
+
+            <button
+                class="secondary"
+                onclick="
+                    if(confirm('Delete all CUT. data on this browser?')) {
+                        state=defaults();
+                        save();
+                        render();
+                    }
+                ">
+
+                Reset data
+
+            </button>
+
+        </div>
+    `;
+}
+
+function exportData() {
+    const a = document.createElement('a');
+
+    a.href = URL.createObjectURL(
+        new Blob(
+            [JSON.stringify(state, null, 2)],
+            { type: 'application/json' }
+        )
+    );
+
+    a.download = 'cut-backup.json';
+
+    a.click();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+    }, 1000);
+}
+
+function validateBackup(s) {
+    if (!s || typeof s !== 'object') {
+        return false;
+    }
+
+    const arrays = [
+        'foods',
+        'meals',
+        'logs',
+        'weights',
+        'kitchen',
+        'shopping',
+        'workouts'
+    ];
+
+    if (!Object.keys(defaults()).every(k => k in s)) {
+        return false;
+    }
+
+    if (!arrays.every(k => Array.isArray(s[k]))) {
+        return false;
+    }
+
+    if (!s.foods.every(f =>
+        /^custom\d+$/.test(f.id) &&
+        typeof f.name === 'string' &&
+        Number.isFinite(f.k) &&
+        f.k >= 0 &&
+        f.k <= 1000 &&
+        Number.isFinite(f.g) &&
+        f.g >= 0 &&
+        (
+            f.p === null ||
+            (
+                Number.isFinite(f.p) &&
+                f.p >= 0 &&
+                f.p <= 100
+            )
+        )
+    )) {
+        return false;
+    }
+
+    if (s.profile) {
+
+        if (
+            !['age', 'height', 'weight', 'activity']
+                .every(k =>
+                    Number.isFinite(s.profile[k]) &&
+                    s.profile[k] > 0
+                )
+        ) {
+            return false;
+        }
+
+        if (
+            s.profile.age < 18 ||
+            !['male', 'female'].includes(s.profile.sex)
+        ) {
+            return false;
+        }
+    }
+
+    if (!s.meals.every(r =>
+        typeof r.name === 'string' &&
+        typeof r.type === 'string' &&
+        typeof r.method === 'string' &&
+        Array.isArray(r.items) &&
+        r.items.every(x =>
+            Array.isArray(x) &&
+            typeof x[0] === 'string' &&
+            Number.isFinite(x[1]) &&
+            x[1] >= 0
+        )
+    )) {
+        return false;
+    }
+
+    if (!s.weights.every(w =>
+        typeof w.date === 'string' &&
+        Number.isFinite(w.kg) &&
+        w.kg > 0
+    )) {
+        return false;
+    }
+
+    if (!s.logs.every(l =>
+        typeof l.name === 'string' &&
+        typeof l.date === 'string' &&
+        Number.isFinite(l.k) &&
+        l.k >= 0
+    )) {
+        return false;
+    }
+
+    if (!s.shopping.every(x =>
+        typeof x.id === 'string' &&
+        Number.isFinite(x.g) &&
+        x.g >= 0
+    )) {
+        return false;
+    }
+
+    if (s.plan) {
+        if (!s.profile) return false;
+
+        const allowed = getPlans(s.profile).some(p =>
+            p.allowed &&
+            p.id === s.plan.id &&
+            p.k === s.plan.k
+        );
+
+        if (!allowed) return false;
+    }
+
+    return true;
+}
+
+/* ==============================
+   PAGE RENDERING AND TRANSITIONS
+============================== */
+
+let lastRenderedRoute;
+
+function render() {
+
+    clearInterval(timer);
+
+    const route =
+        location.hash.slice(1) || 'home';
+
+    const pages = {
+        home,
+        calculator,
+        builder,
+        recipes: recipePage,
+        kitchen,
+        shopping,
+        training,
+        dashboard,
+        settings
+    };
+
+    const app = $('#app');
+
+    app.innerHTML = Object.hasOwn(pages, route)
+
+        ? pages[route]()
+
+        : guidePage(route);
+
+    /* Smooth page entrance */
+
+    if (lastRenderedRoute !== route) {
+
+        app.classList.remove('cut-page-enter');
+
+        void app.offsetWidth;
+
+        app.classList.add('cut-page-enter');
+
+        lastRenderedRoute = route;
+    }
+
+    /* Active navigation */
+
+    document.querySelectorAll('nav a').forEach(a => {
+
+        if (a.getAttribute('href') === '#' + route) {
+
+            a.setAttribute('aria-current', 'page');
+
+        } else {
+
+            a.removeAttribute('aria-current');
+        }
+    });
+
+    /* Homepage animation */
+
+    if (route === 'home') {
+
+        showTip();
+
+        startTipTimer();
+    }
+
+    /* Calculator */
+
+    if (route === 'calculator') {
+
+        $('#calcform').onsubmit = e => {
+
+            e.preventDefault();
+
+            const f = new FormData(e.target);
+
+            state.profile = {
+                age: Number(f.get('age')),
+                sex: f.get('sex'),
+                height: Number(f.get('height')),
+                weight: Number(f.get('weight')),
+                activity: Number(f.get('activity')),
+                eligible: f.has('eligible')
+            };
+
+            state.plan = null;
+
+            save();
+
+            showResults();
+        };
+
+        showResults();
+    }
+
+    /* Meal Builder */
+
+    if (route === 'builder') {
+
+        bindBuilder();
+    }
+
+    /* Recipe filters */
+
+    if (route === 'recipes') {
+
+        drawRecipes();
+
+        ['rtype', 'rmax', 'rkitchen']
+            .forEach(id => {
+
+                $('#' + id).oninput = drawRecipes;
+            });
+    }
+
+    /* Weight tracking */
+
+    if (route === 'dashboard') {
+
+        $('#weightform').onsubmit = e => {
+
+            e.preventDefault();
+
+            state.weights.push({
+                date: today(),
+                kg: Number(
+                    new FormData(e.target).get('kg')
+                )
+            });
+
+            save();
+
+            render();
+        };
+    }
+
+    /* Import backup */
+
+    if (route === 'settings') {
+
+        $('#import').onchange = async e => {
+
+            try {
+
+                const file = e.target.files[0];
+
+                if (!file) return;
+
+                const data = JSON.parse(
+                    await file.text()
+                );
+
+                if (!validateBackup(data)) {
+                    throw new Error('Invalid backup');
+                }
+
+                if (
+                    confirm(
+                        'Replace current local data with this backup?'
+                    )
+                ) {
+
+                    state = data;
+
+                    save();
+
+                    render();
+                }
+
+            } catch {
+
+                alert('Invalid backup.');
+            }
+        };
+    }
+
+    window.scrollTo(0, 0);
+}
+
+/* ==============================
+   INITIALISE APPLICATION
+============================== */
+
+window.addEventListener('hashchange', render);
+
+document.addEventListener('visibilitychange', () => {
+
+    if (document.hidden) {
+
+        clearInterval(timer);
+
+    } else if (
+        (location.hash.slice(1) || 'home') === 'home'
+    ) {
+
+        startTipTimer();
+    }
+});
+
+render();
