@@ -52,38 +52,62 @@ function save() {
    FOOD DATABASE
 ============================== */
 
+// Nutritional values per 100g.
+// Generic estimates: replace with packaging values where available.
+
+// ID, Name, Calories, Protein, Carbs, Fat, Fibre, Default portion
+
 const base = [
-    ['spaghetti', 'Spaghetti (dry)', 350, 12, 60],
-    ['rice', 'Rice (dry)', 350, 7, 60],
-    ['potato', 'Potatoes (raw)', 77, 2, 250],
-    ['chicken', 'Chicken portions', 123, null, 150],
-    ['breast', 'Chicken breast (raw)', 120, 23, 150],
-    ['tomato', 'Chopped tomatoes', 25, 1, 100],
-    ['onion', 'Onion', 40, 1, 50],
-    ['broccoli', 'Broccoli', 34, 3, 100],
-    ['yogurt', 'Fat-free Greek yoghurt', 62, null, 150],
-    ['oats', 'Oats (dry)', 378, 13, 40],
-    ['powder', 'Protein powder', 380, 80, 30],
-    ['milk', 'Skimmed milk', 32, null, 150],
-    ['pb', 'Peanut butter', 619, null, 10],
-    ['jam', 'Jam', 241, null, 10],
-    ['cake', 'Rice cake (25 kcal each; assumed 7g)', 357.142857, null, 7],
-    ['oil', 'Olive oil', 884, 0, 5],
-    ['banana', 'Banana', 89, 1.1, 100],
-    ['berries', 'Strawberries', 32, .7, 100],
-    ['tuna', 'Tuna in water (drained)', 116, 26, 100],
-    ['egg', 'Whole egg (raw)', 143, 13, 50],
-    ['beans', 'Kidney beans (cooked)', 127, 8.7, 100],
-    ['tofu', 'Firm tofu', 144, 17, 100],
-    ['cabbage', 'Cabbage', 25, 1.3, 150],
-    ['gravy', 'Gravy granules (illustrative)', 400, null, 5],
-    ['coffee', 'Black coffee', 2, 0, 200],
-    ['popcorn', 'Air-popped popcorn', 387, 12, 20],
-    ['lentil', 'Lentils (cooked)', 116, 9, 100],
-    ['apple', 'Apple', 52, .3, 150],
-    ['carrot', 'Carrots', 41, .9, 100]
-].map(([id, name, k, p, g]) => ({
-    id, name, k, p, g
+    ['spaghetti', 'Spaghetti (dry)', 350, 12, 71, 1.5, 3, 60],
+    ['rice', 'Rice (dry)', 350, 7, 78, 0.7, 1, 60],
+    ['potato', 'Potatoes (raw)', 77, 2, 16, 0.1, 2.2, 250],
+
+    ['chicken', 'Chicken portions (estimated)', 123, 19, 0, 5.2, 0, 150],
+    ['breast', 'Chicken breast (raw)', 120, 23, 0, 3, 0, 150],
+
+    ['tomato', 'Chopped tomatoes', 25, 1, 4, 0.2, 1.2, 100],
+    ['onion', 'Onion', 40, 1.1, 8, 0.1, 1.7, 50],
+    ['broccoli', 'Broccoli', 34, 3, 4, 0.4, 2.6, 100],
+
+    ['yogurt', 'Fat-free Greek yoghurt (estimated)', 62, 10, 5, 0.2, 0, 150],
+    ['oats', 'Oats (dry)', 378, 13, 62, 7, 9, 40],
+    ['powder', 'Protein powder', 380, 80, 6, 4, null, 30],
+    ['milk', 'Skimmed milk', 32, 3.4, 4.5, 0.1, 0, 150],
+
+    ['pb', 'Peanut butter', 619, 25, 12, 51, 6, 10],
+    ['jam', 'Jam', 241, 0.3, 59.5, 0.1, 0.5, 10],
+
+    ['cake', 'Rice cake (25 kcal each; assumed 7g)', 357.142857, 8, 77, 2, 3, 7],
+
+    ['oil', 'Olive oil', 884, 0, 0, 100, 0, 5],
+
+    ['banana', 'Banana', 89, 1.1, 20, 0.3, 2.6, 100],
+    ['berries', 'Strawberries', 32, 0.7, 6, 0.3, 2, 100],
+
+    ['tuna', 'Tuna in water (drained)', 116, 26, 0, 1.1, 0, 100],
+    ['egg', 'Whole egg (raw)', 143, 13, 0.7, 9.5, 0, 50],
+
+    ['beans', 'Kidney beans (cooked)', 127, 8.7, 16, 0.5, 6.4, 100],
+    ['tofu', 'Firm tofu', 144, 17, 2, 8, 1, 100],
+    ['cabbage', 'Cabbage', 25, 1.3, 3.5, 0.1, 2.5, 150],
+
+    ['gravy', 'Gravy granules (estimated)', 400, 3, 65, 14, 2, 5],
+    ['coffee', 'Black coffee', 2, 0.1, 0, 0, 0, 200],
+    ['popcorn', 'Air-popped popcorn', 387, 12, 63, 4.5, 15, 20],
+
+    ['lentil', 'Lentils (cooked)', 116, 9, 12, 0.4, 7.9, 100],
+    ['apple', 'Apple', 52, 0.3, 11.5, 0.2, 2.4, 150],
+    ['carrot', 'Carrots', 41, 0.9, 7, 0.2, 2.8, 100]
+
+].map(([id, name, k, p, c, f, fibre, g]) => ({
+    id,
+    name,
+    k,
+    p,
+    c,
+    f,
+    fibre,
+    g
 }));
 
 const foods = () => [...base, ...state.foods];
