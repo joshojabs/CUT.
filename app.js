@@ -876,25 +876,47 @@ let meal = [];
 let budget = 500;
 
 function sum(items) {
-    return items.reduce((a, x) => {
-        const f = food(x.id);
+    return items.reduce((total, item) => {
+        const ingredient = food(item.id);
 
-        if (f) {
-            a.k += f.k * x.g / 100;
+        if (!ingredient) return total;
 
-            if (f.p == null) {
-                if (x.g > 0) a.unknown = true;
-            } else {
-                a.p += f.p * x.g / 100;
-            }
+        const portion = Number(item.g) / 100;
+
+        if (!Number.isFinite(portion) || portion < 0) {
+            return total;
         }
 
-        return a;
+        const nutrients = [
+            'k',
+            'p',
+            'c',
+            'f',
+            'fibre'
+        ];
+
+        nutrients.forEach(key => {
+            const value = ingredient[key];
+
+            if (typeof value === 'number' && Number.isFinite(value)) {
+                total[key] += value * portion;
+            } else if (portion > 0) {
+                total.missing[key] = true;
+            }
+        });
+
+        total.unknown = Boolean(total.missing.p);
+
+        return total;
 
     }, {
         k: 0,
         p: 0,
-        unknown: false
+        c: 0,
+        f: 0,
+        fibre: 0,
+        unknown: false,
+        missing: {}
     });
 }
 
@@ -1117,6 +1139,12 @@ function drawFoods() {
                         <div>
                             <small>
                                 ${rnd(f.k)} kcal / 100g
+                                <br>
+                                Protein: ${f.p ?? '—'}g ·
+                                Carbs: ${f.c ?? '—'}g ·
+                                Fat: ${f.f ?? '—'}g ·
+                                Fibre: ${f.fibre ?? '—'}g
+
                             </small>
                         </div>
                     </div>
@@ -1252,47 +1280,93 @@ function clearMeal() {
 
 function drawTotals() {
     const total = sum(meal);
-
     const remaining = budget - total.k;
+
+    const nutrientValue = key => {
+        const value = rnd(total[key]);
+
+        return total.missing[key]
+            ? `${value}g (partial)`
+            : `${value}g`;
+    };
 
     $('#totals').innerHTML = `
 
-        <div class="grid">
+        <div class="nutrition-summary">
 
-            <div>
-                <small>Total calories</small>
-                <div class="metric">
-                    ${rnd(total.k)}
+            <div class="nutrition-calories">
+
+                <div>
+                    <small>Total calories</small>
+
+                    <div class="metric">
+                        ${rnd(total.k)}
+                        <span>kcal</span>
+                    </div>
                 </div>
+
+                <div>
+                    <small>
+                        ${remaining >= 0
+                            ? 'Remaining'
+                            : 'Over budget'}
+                    </small>
+
+                    <div class="metric"
+                        style="color:${
+                            remaining >= 0
+                                ? '#526b29'
+                                : '#b45309'
+                        }">
+
+                        ${rnd(Math.abs(remaining))}
+                        <span>kcal</span>
+
+                    </div>
+                </div>
+
             </div>
 
-            <div>
-                <small>
-                    ${remaining >= 0 ? 'Remaining' : 'Over budget'}
-                </small>
-
-                <div class="metric">
-                    ${rnd(Math.abs(remaining))}
-                </div>
+            <div class="bar">
+                <i style="
+                    width:${Math.min(100, total.k / budget * 100)}%;
+                    background:${
+                        remaining < 0
+                            ? '#ad8642'
+                            : '#76974a'
+                    }
+                "></i>
             </div>
 
-            <div>
-                <small>
-                    Protein ${total.unknown ? '(partial)' : ''}
-                </small>
+            <div class="macro-grid">
 
-                <div class="metric">
-                    ${rnd(total.p)}g
+                <div class="macro-card protein">
+                    <small>Protein</small>
+                    <strong>${nutrientValue('p')}</strong>
                 </div>
+
+                <div class="macro-card carbs">
+                    <small>Carbohydrates</small>
+                    <strong>${nutrientValue('c')}</strong>
+                </div>
+
+                <div class="macro-card fats">
+                    <small>Fat</small>
+                    <strong>${nutrientValue('f')}</strong>
+                </div>
+
+                <div class="macro-card fibre">
+                    <small>Fibre</small>
+                    <strong>${nutrientValue('fibre')}</strong>
+                </div>
+
             </div>
 
-        </div>
+            <small class="muted">
+                Nutritional values are estimates.
+                Partial totals exclude unavailable values.
+            </small>
 
-        <div class="bar">
-            <i style="
-                width:${Math.min(100, total.k / budget * 100)}%;
-                background:${remaining < 0 ? '#ad8642' : '#76974a'}
-            "></i>
         </div>
     `;
 }

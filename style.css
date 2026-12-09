@@ -666,3 +666,90 @@ footer {
         scroll-behavior: auto !important;
     }
 }
+
+/* CUT. — Nutrition dashboard */
+
+.nutrition-summary {
+    background: #f5f7f0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 18px 0;
+}
+
+.nutrition-calories {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.nutrition-calories .metric span {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.macro-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.macro-card {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    transition:
+        transform .25s ease,
+        box-shadow .25s ease,
+        border-color .25s ease;
+}
+
+.macro-card small {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.macro-card strong {
+    display: block;
+    font-size: clamp(18px, 2vw, 25px);
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+.macro-card.protein {
+    background: #e2efce;
+    color: #405b23;
+}
+
+.macro-card.carbs {
+    background: #e4edf9;
+    color: #365d91;
+}
+
+.macro-card.fats {
+    background: #f9edcf;
+    color: #926b25;
+}
+
+.macro-card.fibre {
+    background: #eee5f7;
+    color: #76549b;
+}
+
+@media (hover: hover) {
+    .macro-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 18px #20262012;
+        border-color: currentColor;
+    }
+}
+
+@media (max-width: 700px) {
+    .macro-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
