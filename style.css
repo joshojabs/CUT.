@@ -753,3 +753,255 @@ footer {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+/* ==========================================
+   CUT. SMART MEAL GENERATOR
+========================================== */
+
+.generator-panel {
+    margin-bottom: 24px;
+    overflow: hidden;
+}
+
+.generator-options {
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.generator-option {
+    position: relative;
+    text-align: left;
+    background: #f5f7f0;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px 16px;
+    min-height: 105px;
+    overflow: hidden;
+}
+
+.generator-option strong {
+    display: block;
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.generator-option small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.generator-option.selected {
+    background: var(--lime);
+    border-color: #91b94c;
+    box-shadow: 0 4px 18px #91b94c25;
+}
+
+.generator-option.selected::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 8px;
+    height: 8px;
+    background: #526b29;
+    border-radius: 50%;
+}
+
+.generator-kitchen {
+    margin: 18px 0;
+    font-size: 14px;
+}
+
+.generator-submit {
+    width: 100%;
+    padding: 16px;
+    border-radius: 12px;
+}
+
+.generated-preview {
+    margin-top: 22px;
+    padding: 24px;
+    background: #f5f7f0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    animation: cutPage .35s ease both;
+}
+
+.generated-preview h3 {
+    margin: 12px 0 20px;
+    font-size: 24px;
+    letter-spacing: -.04em;
+}
+
+.generator-metrics {
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.generator-metrics > div {
+    padding: 15px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.generator-metrics small {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.generator-metrics strong {
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+}
+
+.generated-ingredient {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.generated-preview .row {
+    margin: 20px 0;
+}
+
+.generated-preview details {
+    background: white;
+    border: 1px solid var(--line);
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+.generated-preview summary {
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.generated-preview li {
+    margin: 10px 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+    .generator-option:hover {
+        background: #e4f4c7;
+        border-color: #91b94c;
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px #91b94c25;
+    }
+
+    .generator-option.selected:hover {
+        background: var(--lime);
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .generator-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .generator-option {
+        min-height: 100px;
+        padding: 16px 12px;
+    }
+
+    .generator-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .generated-preview {
+        padding: 16px;
+    }
+
+}
+
+/* SMART GENERATOR — KITCHEN TOGGLE */
+
+.generator-source {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    margin: 18px 0;
+    border: 1px solid #dce2d5;
+    border-radius: 14px;
+    background: #f5f7f0;
+}
+
+.generator-source strong {
+    display: block;
+    font-size: 15px;
+    margin-bottom: 5px;
+}
+
+.generator-source small {
+    display: block;
+    font-size: 12px;
+    color: #687365;
+}
+
+.generator-switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 29px;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.generator-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+}
+
+.generator-slider {
+    position: absolute;
+    inset: 0;
+    background: #cbd1c5;
+    border-radius: 30px;
+    transition: .25s ease;
+    pointer-events: none;
+}
+
+.generator-slider::before {
+    content: "";
+    position: absolute;
+    width: 21px;
+    height: 21px;
+    top: 4px;
+    left: 4px;
+    background: white;
+    border-radius: 50%;
+    transition: .25s ease;
+    box-shadow: 0 2px 5px #00000020;
+}
+
+.generator-switch input:checked + .generator-slider {
+    background: #76974a;
+}
+
+.generator-switch input:checked + .generator-slider::before {
+    transform: translateX(23px);
+}
+
+.generator-switch input:focus-visible + .generator-slider {
+    outline: 2px solid #526b29;
+    outline-offset: 3px;
+}

@@ -60,6 +60,7 @@ function save() {
 const base = [
     ['spaghetti', 'Spaghetti (dry)', 350, 12, 71, 1.5, 3, 60],
     ['rice', 'Rice (dry)', 350, 7, 78, 0.7, 1, 60],
+    ['ricecooked', 'White rice (cooked)', 130, 2.7, 27.8, 0.3, 0.4, 150],
     ['potato', 'Potatoes (raw)', 77, 2, 16, 0.1, 2.2, 250],
 
     ['chicken', 'Chicken portions (estimated)', 123, 19, 0, 5.2, 0, 150],
@@ -97,7 +98,47 @@ const base = [
 
     ['lentil', 'Lentils (cooked)', 116, 9, 12, 0.4, 7.9, 100],
     ['apple', 'Apple', 52, 0.3, 11.5, 0.2, 2.4, 150],
-    ['carrot', 'Carrots', 41, 0.9, 7, 0.2, 2.8, 100]
+    ['carrot', 'Carrots', 41, 0.9, 7, 0.2, 2.8, 100],
+
+    // Frozen vegetables and high-volume foods
+    ['mixedveg', 'Frozen mixed vegetables', 65, 3.5, 9, 0.5, 4, 150],
+    ['peas', 'Green peas', 81, 5.4, 10, 0.4, 5.7, 100],
+    ['sweetcorn', 'Sweetcorn', 86, 3.3, 16, 1.4, 2.7, 100],
+    ['cauliflower', 'Cauliflower', 25, 1.9, 3, 0.3, 2, 150],
+    ['spinach', 'Spinach', 23, 2.9, 1.4, 0.4, 2.2, 100],
+    ['cucumber', 'Cucumber', 15, 0.7, 2, 0.1, 0.5, 100],
+    ['lettuce', 'Lettuce', 15, 1.4, 1.5, 0.2, 1.3, 100],
+    ['mushrooms', 'Mushrooms', 22, 3.1, 2.3, 0.3, 1, 100],
+    ['peppers', 'Mixed peppers', 28, 1, 4.5, 0.3, 2, 100],
+    ['courgette', 'Courgette', 17, 1.2, 2.1, 0.3, 1, 150],
+    ['greenbeans', 'Green beans', 31, 1.8, 4.3, 0.2, 2.7, 150],
+
+    // Additional protein sources
+    ['eggwhite', 'Egg whites', 52, 10.9, 0.7, 0.2, 0, 100],
+    ['turkey', 'Turkey breast', 114, 23.7, 0, 1.5, 0, 150],
+    ['cottage', 'Low-fat cottage cheese', 72, 12, 3, 1, 0, 150],
+    ['prawns', 'Prawns', 85, 20, 0, 0.5, 0, 150],
+    ['beef5', '5% fat beef mince', 137, 21, 0, 5, 0, 150],
+
+    // Additional carbohydrates
+    ['sweetpotato', 'Sweet potato', 86, 1.6, 17, 0.1, 3, 200],
+    ['noodles', 'Egg noodles (dry)', 370, 13, 70, 4, 3, 60],
+    ['wrap', 'Tortilla wrap', 310, 8, 52, 7, 3, 60],
+    ['bread', 'Wholemeal bread', 240, 10, 39, 3.5, 7, 40],
+
+    // Snacks and fruit
+    ['watermelon', 'Watermelon', 30, 0.6, 7, 0.2, 0.4, 200],
+    ['blueberries', 'Blueberries', 57, 0.7, 12, 0.3, 2.4, 100],
+    ['raspberries', 'Raspberries', 52, 1.2, 5.4, 0.7, 6.5, 100],
+    ['grapes', 'Grapes', 69, 0.7, 17, 0.2, 0.9, 100],
+    ['jelly', 'Sugar-free jelly (prepared)', 5, 0.5, 0.5, 0, 0, 150],
+
+    // Sauces and cooking extras
+    ['stock', 'Chicken stock (prepared)', 5, 0.5, 0.5, 0.1, 0, 100],
+    ['passata', 'Tomato passata', 29, 1.4, 4.5, 0.2, 1.5, 100],
+    ['soysauce', 'Soy sauce', 53, 8, 4, 0, 0, 10],
+    ['ketchup', 'Reduced-sugar ketchup', 50, 1, 10, 0.1, 0.5, 15],
+    ['almondmilk', 'Unsweetened almond milk', 16, 0.5, 0.2, 1.3, 0.3, 200],
 
 ].map(([id, name, k, p, c, f, fibre, g]) => ({
     id,
@@ -928,12 +969,354 @@ function itemsOf(recipe) {
     }));
 }
 
+/* ==========================================
+   SMART GENERATOR INTERFACE
+========================================== */
+
+let selectedGenerator = 'volume';
+let generatedResult = null;
+
+function generatorPanel() {
+
+    const options = [
+
+        ['volume', 'High volume', '700g+ prepared meals'],
+
+        ['protein', 'High protein', 'Protein-focused meals'],
+
+        ['pre', 'Pre-workout', 'Energy for training'],
+
+        ['snack', 'Protein snack', 'Quick protein options'],
+
+        ['breakfast', 'Quick breakfast', 'Simple morning meals'],
+
+        ['random', 'Surprise me', 'Discover something different']
+
+    ];
+
+    return `
+
+        <section class="card generator-panel">
+
+            <div class="eyebrow">CUT. SMART GENERATOR</div>
+
+            <h2>What are you looking for?</h2>
+
+            <p class="muted">
+                Generate a meal using your calorie budget.
+            </p>
+
+            <div class="generator-source">
+
+                <div>
+                    <strong>Use My Kitchen</strong>
+
+                    <small>
+                        Generate meals using ingredients you already have.
+                    </small>
+                </div>
+
+                <label class="generator-switch">
+
+                    <input
+                        type="checkbox"
+                        id="generator-kitchen">
+
+                    <span class="generator-slider"></span>
+
+                </label>
+
+            </div>
+            <div class="generator-options">
+
+                ${options.map(([id, name, description]) => `
+
+                    <button
+                        type="button"
+                        class="generator-option
+                            ${selectedGenerator === id
+                                ? 'selected'
+                                : ''}"
+                        data-generator="${id}"
+                        onclick="selectGenerator('${id}')">
+
+                        <strong>${name}</strong>
+
+                        <small>${description}</small>
+
+                    </button>
+
+                `).join('')}
+
+            </div>
+
+            
+
+            <div id="generator-result"></div>
+
+        </section>
+    `;
+}
+
+function selectGenerator(category) {
+
+    selectedGenerator = category;
+
+    document.querySelectorAll('.generator-option')
+        .forEach(button => {
+
+            const active =
+                button.dataset.generator === category;
+
+            button.classList.toggle('selected', active);
+
+            button.setAttribute(
+                'aria-pressed',
+                String(active)
+            );
+
+        });
+
+    generateSmartMeal();
+}
+
+function generateSmartMeal() {
+
+    const output = $('#generator-result');
+
+    generatedResult = null;
+
+    const kitchenOnly =
+    $('#generator-kitchen')?.checked || false;
+
+    const result = mealGenerator.generate(
+        selectedGenerator,
+        null,
+        kitchenOnly
+    );
+
+    if (!result) {
+
+        output.innerHTML = `
+
+            <div class="notice">
+
+                <strong>
+                    ${kitchenOnly
+                        ? 'Not enough compatible ingredients'
+                        : 'Unable to generate a recipe'}
+                </strong>
+
+                <p>
+                    ${kitchenOnly
+                        ? 'Your kitchen does not currently contain the ingredients needed for this meal category.'
+                        : 'Try another meal category.'}
+                </p>
+
+                ${kitchenOnly ? `
+
+                    <button onclick="location.hash='kitchen'">
+                        Update My Kitchen
+                    </button>
+
+                    <button
+                        class="secondary"
+                        onclick="
+                            document.querySelector(
+                                '#generator-kitchen'
+                            ).checked = false;
+                            generateSmartMeal();
+                        ">
+
+                        Use all ingredients
+
+                    </button>
+
+                ` : ''}
+
+            </div>
+        `;
+
+        return;
+    }
+
+    generatedResult = result;
+
+    const total = result.totals;
+
+    const nutrient = key =>
+        `${rnd(total[key])}g${
+            total.missing?.[key] ? ' (partial)' : ''
+        }`;
+
+    output.innerHTML = `
+
+        <div class="generated-preview">
+
+            <div class="eyebrow">
+                ${mealGenerator.categories[result.category]}
+            </div>
+
+            <h3>${esc(result.name)}</h3>
+
+            <div class="generator-metrics">
+
+                <div>
+                    <small>Calories</small>
+                    <strong>${rnd(total.k)} kcal</strong>
+                </div>
+
+                <div>
+                    <small>Prepared weight (estimated)</small>
+                    <strong>
+                        ${Math.round(result.preparedWeight)}g
+                    </strong>
+                </div>
+
+            </div>
+
+            <div class="macro-grid">
+
+                <div class="macro-card protein">
+                    <small>Protein</small>
+                    <strong>${nutrient('p')}</strong>
+                </div>
+
+                <div class="macro-card carbs">
+                    <small>Carbohydrates</small>
+                    <strong>${nutrient('c')}</strong>
+                </div>
+
+                <div class="macro-card fats">
+                    <small>Fat</small>
+                    <strong>${nutrient('f')}</strong>
+                </div>
+
+                <div class="macro-card fibre">
+                    <small>Fibre</small>
+                    <strong>${nutrient('fibre')}</strong>
+                </div>
+
+            </div>
+
+            <h3>Ingredients</h3>
+
+            ${result.items.map(item => `
+
+                <div class="generated-ingredient">
+
+                    <span>
+                        ${esc(food(item.id).name)}
+                    </span>
+
+                    <strong>${item.g}g</strong>
+
+                    <small>
+                        ${rnd(
+                            food(item.id).k * item.g / 100
+                        )} kcal
+                    </small>
+
+                </div>
+
+            `).join('')}
+
+            ${result.retainedWater > 0 ? `
+
+                <p class="muted">
+                    Estimated absorbed cooking water:
+                    ${Math.round(result.retainedWater)}g.
+                    Included in prepared weight.
+                </p>
+
+            ` : ''}
+
+            <h3>Preparation</h3>
+
+            <ol>
+                ${(result.instructions || []).map(step => `
+                    <li>${esc(step)}</li>
+                `).join('')}
+            </ol>
+
+            ${result.sauces?.length ? `
+
+                <details>
+
+                    <summary>Optional sauces</summary>
+
+                    ${result.sauces.map(sauce => `
+                        <p>
+                            ${esc(sauce.name)}
+                            — ${sauce.grams}g
+                            · ${rnd(sauce.calories)} kcal
+                        </p>
+                    `).join('')}
+
+                    <small>
+                        Sauces are not included in the
+                        calorie total.
+                    </small>
+
+                </details>
+
+            ` : ''}
+
+            <div class="row">
+
+                <button onclick="applyGeneratedMeal()">
+                    Use this meal
+                </button>
+
+                <button
+                    class="secondary"
+                    onclick="generateSmartMeal()">
+                    Generate another
+                </button>
+
+            </div>
+
+            <small class="muted">
+                Nutritional values and prepared weights
+                are estimates.
+            </small>
+
+        </div>
+    `;
+}
+
+function applyGeneratedMeal() {
+
+    if (!generatedResult) return;
+
+    if (
+        meal.length &&
+        !confirm('Replace the current meal?')
+    ) {
+        return;
+    }
+
+    meal = generatedResult.items.map(item => ({
+        ...item
+    }));
+
+    drawMeal();
+
+    const name = $('#mealname');
+
+    if (name) {
+        name.value = generatedResult.name;
+    }
+}
+
 function builder() {
     return head(
         'Build your meal.',
         'Add ingredients, adjust portions and create meals around your preferences.'
     ) + `
 
+        ${generatorPanel()}
+        
         <div class="split">
 
             <section class="card">
